@@ -2,7 +2,7 @@ name: EMA Bot
 
 on:
   schedule:
-    - cron:- cron: '*/15 * * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 jobs:
