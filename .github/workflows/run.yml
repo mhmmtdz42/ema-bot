@@ -1,4 +1,4 @@
-EMA Bot
+name: EMA Bot
 
 on:
   schedule:
