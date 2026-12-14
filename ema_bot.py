@@ -16,17 +16,19 @@ def ema_hesapla(df, periyot):
     return df['close'].ewm(span=periyot, adjust=False).mean()
 
 def tara():
-    print("Tarama basladi...")
-    atlanacak = ["USDCUSDT","USDTUSDT","FDUSDUSDT","USDEUSDT","DAIUSDT","TUSDUSDT","USD1USDT"]
+    print("Tarama basladi - Binance TR TRY...")
     try:
-        coins = requests.get("https://api.binance.com/api/v3/exchangeInfo", timeout=10).json()['symbols']
+        coins = requests.get("https://api.binance.tr/api/v3/exchangeInfo", timeout=10).json()['symbols']
     except:
+        print("Binance TR baglanamadi")
         return
-    usdt_list = [s['symbol'] for s in coins if s['quoteAsset']=='USDT' and s['status']=='TRADING' and s['symbol'] not in atlanacak]
+    # Sadece TRY olanlar, Binance TR'dekiler
+    try_list = [s['symbol'] for s in coins if s['quoteAsset']=='TRY' and s['status']=='TRADING']
+    print(f"Bulunan TRY coini: {len(try_list)}")
     bulunan = []
-    for symbol in usdt_list[:100]:
+    for symbol in try_list:
         try:
-            data = requests.get(f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval=1h&limit=250", timeout=10).json()
+            data = requests.get(f"https://api.binance.tr/api/v3/klines?symbol={symbol}&interval=1h&limit=250", timeout=10).json()
             df = pd.DataFrame(data, columns=['time','open','high','low','close','vol','a','b','c','d','e','f'])
             df['close'] = df['close'].astype(float)
             df['ema20'] = ema_hesapla(df, 20)
@@ -35,20 +37,19 @@ def tara():
             son = df.iloc[-1]
             onceki = df.iloc[-2]
             if onceki['ema20'] < onceki['ema50'] and son['ema20'] > son['ema50']:
-                msg = f"🚀 GOLDEN CROSS: {symbol} | Fiyat: {son['close']}"
+                msg = f"🚀 GOLDEN CROSS: {symbol} | Fiyat: {son['close']} TRY"
                 bulunan.append(msg)
                 telegram_gonder(msg)
             elif son['close'] > son['ema200'] and son['ema20'] > son['ema50']:
-                bulunan.append(f"✅ TREND: {symbol} | {son['close']}")
+                bulunan.append(f"✅ TREND: {symbol} | {son['close']} TRY")
         except:
             continue
     if bulunan:
-        ozet = "📊 EMA TARAMA (1H)\n\n" + "\n".join(bulunan[:20])
+        ozet = "📊 EMA TARAMA BINANCE TR (1H - TRY)\n\n" + "\n".join(bulunan[:20])
         telegram_gonder(ozet)
         print(ozet)
     else:
         print("Sinyal yok")
     print("Tarama bitti")
 
-# Sadece 1 kere çalış, bitir
-tara() 	
+tara()
