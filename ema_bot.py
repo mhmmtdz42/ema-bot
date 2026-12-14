@@ -16,18 +16,19 @@ def ema_hesapla(df, periyot):
     return df['close'].ewm(span=periyot, adjust=False).mean()
 
 def tara():
-    print("Tarama basladi - Binance TR TRY...")
+    print("Tarama basladi - Binance TRY...")
+    BASE = "https://data-api.binance.vision"
     try:
-        coins = requests.get("https://api.binance.com/api/v3/exchangeInfo", timeout=10).json()['symbols']
-    except:
-        print("Binance baglanamadi")
+        coins = requests.get(f"{BASE}/api/v3/exchangeInfo", timeout=15).json()['symbols']
+    except Exception as e:
+        print(f"Binance baglanamadi: {e}")
         return
     try_list = [s['symbol'] for s in coins if s['quoteAsset']=='TRY' and s['status']=='TRADING']
     print(f"Bulunan TRY coini: {len(try_list)}")
     bulunan = []
     for symbol in try_list:
         try:
-            data = requests.get(f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval=1h&limit=250", timeout=10).json()
+            data = requests.get(f"{BASE}/api/v3/klines?symbol={symbol}&interval=1h&limit=250", timeout=15).json()
             df = pd.DataFrame(data, columns=['time','open','high','low','close','vol','a','b','c','d','e','f'])
             df['close'] = df['close'].astype(float)
             df['ema20'] = ema_hesapla(df, 20)
@@ -44,7 +45,7 @@ def tara():
         except:
             continue
     if bulunan:
-        ozet = "📊 EMA TARAMA BINANCE TR (1H - TRY)\n\n" + "\n".join(bulunan[:20])
+        ozet = "📊 EMA TARAMA (1H - TRY)\n\n" + "\n".join(bulunan[:20])
         telegram_gonder(ozet)
         print(ozet)
     else:
