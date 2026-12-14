@@ -18,17 +18,16 @@ def ema_hesapla(df, periyot):
 def tara():
     print("Tarama basladi - Binance TR TRY...")
     try:
-        coins = requests.get("https://api.binance.tr/api/v3/exchangeInfo", timeout=10).json()['symbols']
+        coins = requests.get("https://api.binance.com/api/v3/exchangeInfo", timeout=10).json()['symbols']
     except:
-        print("Binance TR baglanamadi")
+        print("Binance baglanamadi")
         return
-    # Sadece TRY olanlar, Binance TR'dekiler
     try_list = [s['symbol'] for s in coins if s['quoteAsset']=='TRY' and s['status']=='TRADING']
     print(f"Bulunan TRY coini: {len(try_list)}")
     bulunan = []
     for symbol in try_list:
         try:
-            data = requests.get(f"https://api.binance.tr/api/v3/klines?symbol={symbol}&interval=1h&limit=250", timeout=10).json()
+            data = requests.get(f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval=1h&limit=250", timeout=10).json()
             df = pd.DataFrame(data, columns=['time','open','high','low','close','vol','a','b','c','d','e','f'])
             df['close'] = df['close'].astype(float)
             df['ema20'] = ema_hesapla(df, 20)
