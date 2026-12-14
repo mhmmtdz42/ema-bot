@@ -1,4 +1,4 @@
-.github/workflows/run.ymlname: EMA Bot
+EMA Bot
 
 on:
   schedule:
