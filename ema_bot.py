@@ -1,9 +1,9 @@
 import requests
 import pandas as pd
-import time
+import os
 
-TOKEN = "9233262634:AAGb9cv5RmfmXEIs6EJ7TwlTOnlMh0IjUYk"
-CHAT_ID = "5017199481"
+TOKEN = os.environ.get("TELEGRAM_TOKEN")
+CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 def telegram_gonder(mesaj):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
@@ -50,8 +50,5 @@ def tara():
         print("Sinyal yok")
     print("Tarama bitti")
 
-# Her saat basi tara
-while True:
-    tara()
-    print("1 saat bekleniyor...")
-    time.sleep(3600) 	
+# Sadece 1 kere çalış, bitir
+tara() 	
