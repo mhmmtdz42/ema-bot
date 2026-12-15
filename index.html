@@ -18,6 +18,11 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1e2329;borde
 nav button{flex:1;padding:16px 0;background:none;border:0;color:#848e9c;font-size:14px;font-weight:700}
 nav button.active{color:#f0b90b;border-top:3px solid #f0b90b}
 #loading{text-align:center;padding:30px;color:#848e9c}
+#grafikKutu{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#0b0e11;z-index:100}
+#grafikKutu header{position:relative;display:flex;justify-content:space-between}
+#grafikKutu header button{background:#f0b90b;border:0;padding:8px 14px;border-radius:8px;font-weight:700}
+#chartDiv{height:70vh}
+#gDurum{padding:12px;text-align:center;color:#aaa;font-size:13px}
 </style>
 </head>
 <body>
@@ -29,6 +34,15 @@ nav button.active{color:#f0b90b;border-top:3px solid #f0b90b}
 <button id="btnIzleme" class="active" onclick="ekranDegistir('izleme')">👀 İZLEME LİSTESİ</button>
 <button id="btnKesisim" onclick="ekranDegistir('kesisim')">🚀 KESİŞİMLER</button>
 </nav>
+
+<div id="grafikKutu">
+<header><button onclick="document.getElementById('grafikKutu').style.display='none'">← Geri</button><b id="gBaslik">Grafik</b><button onclick="location.reload()">Yenile ↻</button></header>
+<div id="chartDiv"></div>
+<div id="gDurum">Yükleniyor...</div>
+<div style="text-align:center;color:#aaa;font-size:13px">🟡 Sarı = EMA 7 &nbsp; 🔵 Mavi = EMA 99</div>
+</div>
+
+<script src="https://unpkg.com/lightweight-charts@3.8.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const BASE="https://data-api.binance.vision";
 let tum=[]; let aktifEkran='izleme'; let arama='';
@@ -62,8 +76,28 @@ function render(){
   if(aktifEkran=='kesisim') l=l.filter(c=>c.kesisim);
   let html='';
   if(aktifEkran=='kesisim'&&l.length==0) html='<div style="text-align:center;padding:40px;color:#848e9c">Şu an kesişim yok.<br>15 dk sonra tekrar bak.</div>';
-  l.forEach(c=>{html+=`<a href="chart.html?symbol=${c.sym}" style="text-decoration:none;color:#fff;display:block"><div class="card"><div><b>${c.sym}</b><br><small>${c.durum} • 15m • Grafik ↗</small></div><div class="price">$${c.fiyat}<br><span class="badge ${c.kesisim?'buy':'wait'}">${c.kesisim?'🚀 BUY KESİŞİM':'BEKLE'}</span></div></div></a>`;});
+  l.forEach(c=>{html+=`<div class="card" onclick="grafikAc('${c.sym}')"><div><b>${c.sym}</b><br><small>${c.durum} • 15m • Grafik ↗</small></div><div class="price">$${c.fiyat}<br><span class="badge ${c.kesisim?'buy':'wait'}">${c.kesisim?'🚀 BUY KESİŞİM':'BEKLE'}</span></div></div>`;});
   document.getElementById('liste').innerHTML=html;
+}
+async function grafikAc(sym){
+  document.getElementById('grafikKutu').style.display='block';
+  document.getElementById('gBaslik').innerText=sym;
+  document.getElementById('gDurum').innerText='Yükleniyor...';
+  document.getElementById('chartDiv').innerHTML='';
+  var chart=LightweightCharts.createChart(document.getElementById("chartDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#fff"},grid:{vertLines:{color:"#222"},horzLines:{color:"#222"}},timeScale:{timeVisible:true}});
+  var candle=chart.addCandlestickSeries({upColor:"#0ecb81",downColor:"#f6465d",wickUpColor:"#0ecb81",wickDownColor:"#f6465d"});
+  var l7=chart.addLineSeries({color:"#FFD700",lineWidth:2});
+  var l99=chart.addLineSeries({color:"#2962FF",lineWidth:2});
+  var r=await fetch(BASE+"/api/v3/klines?symbol="+sym+"&interval=15m&limit=200");
+  var d=await r.json();
+  var closes=d.map(x=>parseFloat(x[4]));
+  var e7=emaHesapla(closes,7); var e99=emaHesapla(closes,99);
+  var candles=d.map(x=>({time:x[0]/1000,open:parseFloat(x[1]),high:parseFloat(x[2]),low:parseFloat(x[3]),close:parseFloat(x[4])}));
+  candle.setData(candles);
+  l7.setData(candles.map((c,i)=>({time:c.time,value:e7[i]})));
+  l99.setData(candles.map((c,i)=>({time:c.time,value:e99[i]})));
+  chart.timeScale().fitContent();
+  document.getElementById('gDurum').innerText=sym+" | "+(e7[e7.length-1]>e99[e99.length-1]?"EMA7 ÜSTTE - Yükseliş tarafı":"EMA7 ALTTA - Düşüş tarafı");
 }
 tara();
 </script>
