@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EMA + MACD + Alarm v8</title>
+<title>EMA + MACD + Telegram v9</title>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:-apple-system,Arial;background:#0b0e11;color:#fff;height:100vh;overflow:hidden}
 header{height:48px;padding:0 14px;background:#1e2329;display:flex;justify-content:space-between;align-items:center}
@@ -17,11 +17,15 @@ header b{font-size:16px} header b span{color:#f0b90b}
 #bilgi b{color:#fff}
 #chartDiv{flex:1;min-height:0;background:#0b0e11;border-radius:10px;touch-action:pan-x}
 #altBilgi{padding:6px 0 0;text-align:center;color:#aaa;font-size:11px}
-#alarmKutu{background:#1e2329;border:1px solid #f0b90b;border-radius:10px;padding:8px 10px;margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#telegramKutu{background:#1e2329;border:1px solid #0088cc;border-radius:10px;padding:8px 10px;margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#telegramKutu b{font-size:12px;width:100%;color:#0088cc}
+#telegramKutu input{background:#2b3139;border:0;color:#fff;padding:8px 10px;border-radius:8px;font-size:12px;flex:1;min-width:120px}
+#telegramKutu button{background:#0088cc;color:#fff;border:0;padding:8px 12px;border-radius:8px;font-weight:800;cursor:pointer;font-size:12px}
+#alarmKutu{background:#1e2329;border:1px solid #f0b90b;border-radius:10px;padding:8px 10px;margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 #alarmKutu b{font-size:12px;width:100%}
 #alarmKutu input,#alarmKutu select{background:#2b3139;border:0;color:#fff;padding:8px 10px;border-radius:8px;font-size:13px;flex:1;min-width:80px}
 #alarmKutu button{background:#f0b90b;color:#000;border:0;padding:8px 12px;border-radius:8px;font-weight:800;cursor:pointer;font-size:13px}
-#alarmListe{margin-top:6px;display:flex;flex-direction:column;gap:4px;max-height:80px;overflow-y:auto}
+#alarmListe{margin-top:6px;display:flex;flex-direction:column;gap:4px;max-height:70px;overflow-y:auto}
 .alarmSatir{background:#2b3139;padding:6px 10px;border-radius:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center}
 .alarmSatir button{background:#f6465d;color:#fff;border:0;border-radius:6px;padding:3px 8px;cursor:pointer}
 #alarmBanner{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
@@ -46,11 +50,11 @@ header b{font-size:16px} header b span{color:#f0b90b}
 .rozet{display:inline-block;margin-top:2px;padding:2px 6px;border-radius:5px;font-size:11px;font-weight:700}
 .rozet.yesil{background:rgba(14,203,129,.15);color:#0ecb81}.rozet.kirmizi{background:rgba(246,70,93,.15);color:#f6465d}
 #loading{text-align:center;padding:16px;color:#848e9c;font-size:13px}
-@media(max-width:800px){#ana{flex-direction:column}#sol{flex:none;height:62vh;border-right:0;border-bottom:2px solid #f0b90b;padding:8px}#sag{max-width:none;flex:1;min-height:0}#chartDiv{flex:1}}
+@media(max-width:800px){#ana{flex-direction:column}#sol{flex:none;height:68vh;border-right:0;border-bottom:2px solid #f0b90b;padding:8px}#sag{max-width:none;flex:1;min-height:0}#chartDiv{flex:1}}
 </style>
 </head>
 <body>
-<header><b>📱 <span>EMA + MACD</span> v8 + ALARM</b><span id="sayac" style="font-size:11px;color:#848e9c"></span></header>
+<header><b>📱 <span>EMA + MACD</span> v9 TELEGRAM</b><span id="sayac" style="font-size:11px;color:#848e9c"></span></header>
 <div id="alarmBanner"><h1>🔔 ALARM!</h1><p id="alarmYazi"></p><button onclick="alarmKapat()">Tamam, Sustur</button></div>
 <div id="ana">
 <div id="sol">
@@ -58,12 +62,19 @@ header b{font-size:16px} header b span{color:#f0b90b}
 <div id="bilgi">Bir coin seç 👉</div>
 <div style="position:relative;flex:1;min-height:0;display:flex"><div id="chartDiv" style="flex:1"></div><div id="sinyalRozet" style="position:absolute;top:10px;left:10px;z-index:5;padding:8px 14px;border-radius:10px;font-weight:800;font-size:16px;display:none"></div></div>
 <div id="altBilgi">🟡 EMA 7 &nbsp; 🩷 EMA 25 &nbsp; 🟣 EMA 99 &nbsp; | &nbsp; <span id="macdDeger"></span></div>
+<div id="telegramKutu">
+<b>✈️ Telegram Ayarı - Bir kere yaz, telefonda kalır, GitHub'da gözükmez</b>
+<input id="tgToken" type="password" placeholder="Bot Token - BotFather'dan aldığın kod">
+<input id="tgChat" type="text" placeholder="Chat ID - @userinfobot'tan aldığın sayı">
+<button onclick="telegramKaydet()">Kaydet</button>
+<button onclick="telegramTest()" style="background:#0ecb81">Test Gönder</button>
+<span id="tgDurum" style="font-size:11px;color:#aaa;width:100%"></span>
+</div>
 <div id="alarmKutu">
 <b>🔔 Fiyat Alarmı Kur - <span id="alarmCoin">BTCUSDT</span></b>
-<input id="alarmFiyat" type="number" step="any" placeholder="Fiyat yaz... örn: 90000">
-<select id="alarmYon"><option value="ust">Fiyat üstüne çıkınca çal</option><option value="alt">Fiyat altına inince çal</option></select>
+<input id="alarmFiyat" type="number" step="any" placeholder="Fiyat yaz...">
+<select id="alarmYon"><option value="ust">Fiyat üstüne çıkınca</option><option value="alt">Fiyat altına inince</option></select>
 <button onclick="alarmKur()">Alarm Kur</button>
-<button onclick="bildirimIste()" style="background:#2b3139;color:#fff">🔔 Bildirime İzin Ver</button>
 </div>
 <div id="alarmListe"></div>
 </div>
@@ -84,8 +95,36 @@ let alarmlar=JSON.parse(localStorage.getItem('alarmlar')||'[]');
 let alarmCaliyor=false;
 function emaHesapla(closes,span){let k=2/(span+1);let ema=closes[0];let out=[ema];for(let i=1;i<closes.length;i++){ema=closes[i]*k+ema*(1-k);out.push(ema);}return out;}
 function macdHesapla(closes){let e12=emaHesapla(closes,12);let e26=emaHesapla(closes,26);let dif=e12.map((v,i)=>v-e26[i]);let dea=emaHesapla(dif,9);let hist=dif.map((v,i)=>v-dea[i]);return {dif,dea,hist};}
+// ===== TELEGRAM =====
+function telegramKaydet(){
+  let token=document.getElementById('tgToken').value.trim();
+  let chat=document.getElementById('tgChat').value.trim();
+  if(!token||!chat){alert('Token ve Chat ID yaz kanka');return;}
+  localStorage.setItem('tgToken',token); localStorage.setItem('tgChat',chat);
+  document.getElementById('tgDurum').innerText='✅ Kaydedildi - Artık Test Gönder e bas';
+  alert('Kaydedildi ✅');
+}
+function telegramYukle(){
+  let t=localStorage.getItem('tgToken')||''; let c=localStorage.getItem('tgChat')||'';
+  document.getElementById('tgToken').value=t; document.getElementById('tgChat').value=c;
+  if(t&&c) document.getElementById('tgDurum').innerText='✅ Telegram bağlı - '+c;
+}
+async function telegramGonder(mesaj){
+  let token=localStorage.getItem('tgToken'); let chat=localStorage.getItem('tgChat');
+  if(!token||!chat) return false;
+  try{
+    let r=await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text:mesaj,parse_mode:'HTML'})});
+    let j=await r.json(); return j.ok;
+  }catch(e){return false;}
+}
+async function telegramTest(){
+  telegramKaydet();
+  let ok=await telegramGonder('🔔 <b>Test başarılı!</b>\n\nBotun çalışıyor kanka ✅\nArtık fiyat alarmı gelince buraya düşecek.');
+  if(ok) alert('Telegrama test mesajı gitti ✅ Telegramı kontrol et');
+  else alert('HATA: Botuna merhaba yazdın mı? Token / Chat ID doğru mu?');
+}
+telegramYukle();
 // ===== ALARM =====
-function bildirimIste(){if("Notification" in window){Notification.requestPermission().then(p=>{alert(p=='granted'?'Bildirim açıldı ✅':'İzin verilmedi');});}else alert('Tarayıcı desteklemiyor');}
 function alarmKur(){
   let fiyat=parseFloat(document.getElementById('alarmFiyat').value);
   if(!fiyat||fiyat<=0){alert('Fiyat yaz kanka');return;}
@@ -93,21 +132,15 @@ function alarmKur(){
   alarmlar.push({sym:secili, fiyat:fiyat, yon:yon, id:Date.now()});
   localStorage.setItem('alarmlar',JSON.stringify(alarmlar));
   document.getElementById('alarmFiyat').value='';
-  alarmListele(); alert(secili+' için alarm kuruldu ✅\n'+(yon=='ust'?'Üstüne çıkınca':'Altına inince')+' '+fiyat);
+  alarmListele(); alert(secili+' için alarm kuruldu ✅');
 }
 function alarmSil(id){alarmlar=alarmlar.filter(a=>a.id!=id);localStorage.setItem('alarmlar',JSON.stringify(alarmlar));alarmListele();}
 function alarmListele(){
   let el=document.getElementById('alarmListe');
-  if(alarmlar.length==0){el.innerHTML='<div style="font-size:12px;color:#848e9c;padding:4px">Henüz alarm yok. Yukarıdan kur.</div>';return;}
+  if(alarmlar.length==0){el.innerHTML='<div style="font-size:12px;color:#848e9c;padding:4px">Henüz alarm yok.</div>';return;}
   el.innerHTML=alarmlar.map(a=>`<div class="alarmSatir"><span>🔔 <b>${a.sym}</b> ${a.yon=='ust'?'⬆️ üstüne çıkınca':'⬇️ altına inince'} <b>$${a.fiyat}</b></span><button onclick="alarmSil(${a.id})">Sil</button></div>`).join('');
 }
-function sesCal(){
-  try{
-    let ctx=new (window.AudioContext||window.webkitAudioContext)();
-    for(let i=0;i<5;i++){let o=ctx.createOscillator();let g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;o.start(ctx.currentTime+i*0.4);o.stop(ctx.currentTime+i*0.4+0.3);}
-  }catch(e){}
-  try{navigator.vibrate([500,200,500,200,500]);}catch(e){}
-}
+function sesCal(){try{let ctx=new (window.AudioContext||window.webkitAudioContext)();for(let i=0;i<5;i++){let o=ctx.createOscillator();let g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;o.start(ctx.currentTime+i*0.4);o.stop(ctx.currentTime+i*0.4+0.3);}}catch(e){}try{navigator.vibrate([500,200,500,200,500]);}catch(e){}}
 function alarmKapat(){document.getElementById('alarmBanner').style.display='none';alarmCaliyor=false;}
 async function alarmKontrol(){
   if(alarmlar.length==0||alarmCaliyor) return;
@@ -118,13 +151,12 @@ async function alarmKontrol(){
       let tetik=(a.yon=='ust'&&f>=a.fiyat)||(a.yon=='alt'&&f<=a.fiyat);
       if(tetik){
         alarmCaliyor=true;
-        document.getElementById('alarmYazi').innerHTML=`<b>${a.sym}</b> ${a.yon=='ust'?'⬆️ üstüne çıktı':'⬇️ altına indi'}<br> Hedef: <b>$${a.fiyat}</b><br> Şu an: <b>$${f}</b>`;
+        let mesaj=`🔔 <b>ALARM! ${a.sym}</b>\n\n${a.yon=='ust'?'⬆️ Üstüne çıktı':'⬇️ Altına indi'}\nHedef: <b>$${a.fiyat}</b>\nŞu an: <b>$${f}</b>\n\nSaat: ${new Date().toLocaleString('tr-TR')}`;
+        await telegramGonder(mesaj);
+        document.getElementById('alarmYazi').innerHTML=`<b>${a.sym}</b> ${a.yon=='ust'?'⬆️ üstüne çıktı':'⬇️ altına indi'}<br> Hedef: <b>$${a.fiyat}</b><br> Şu an: <b>$${f}</b><br><small>Telegrama da gönderildi ✈️</small>`;
         document.getElementById('alarmBanner').style.display='flex';
         sesCal();
-        if("Notification" in window && Notification.permission=='granted'){new Notification('🔔 ALARM '+a.sym,{body:a.sym+' '+f+' oldu, hedefin '+a.fiyat});}
-        // Tek seferlik: çalınca listeden sil
-        alarmSil(a.id);
-        break;
+        alarmSil(a.id); break;
       }
     }catch(e){}
   }
@@ -168,14 +200,9 @@ function render(){
   document.getElementById('liste').innerHTML=html;
 }
 async function grafikAc(sym){
-  secili=sym; render();
-  document.getElementById('alarmCoin').innerText=sym;
-  // Grafikteki alarm çizgisi için mevcut fiyatı alıp inputa öneri yaz
-  let coinBilgi=tum.find(c=>c.sym==sym);
-  if(coinBilgi) document.getElementById('alarmFiyat').placeholder='Örn: '+coinBilgi.fiyat;
-  document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf}`;
-  document.getElementById('gDurum').innerText='Yükleniyor...';
-  document.getElementById('chartDiv').innerHTML='';
+  secili=sym; render();document.getElementById('alarmCoin').innerText=sym;
+  let coinBilgi=tum.find(c=>c.sym==sym);if(coinBilgi) document.getElementById('alarmFiyat').placeholder='Örn: '+coinBilgi.fiyat;
+  document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf}`;document.getElementById('gDurum').innerText='Yükleniyor...';document.getElementById('chartDiv').innerHTML='';
   var chart=LightweightCharts.createChart(document.getElementById("chartDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#fff"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true},handleScroll:{mouse:true,touch:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouse:false,touch:false,pinch:false,axisPressedMouseMove:false}});
   var candle=chart.addCandlestickSeries({upColor:"#0ecb81",downColor:"#f6465d",wickUpColor:"#0ecb81",wickDownColor:"#f6465d",priceScaleId:'right',priceFormat:{type:'price',precision:4}});
   var l7=chart.addLineSeries({color:"#FFD700",lineWidth:2,priceScaleId:'right',priceLineVisible:false,lastValueVisible:false});
@@ -184,38 +211,17 @@ async function grafikAc(sym){
   var histSeri=chart.addHistogramSeries({priceScaleId:'macd',priceFormat:{type:'price',precision:4,minMove:0.0001},priceLineVisible:false,lastValueVisible:false});
   var difSeri=chart.addLineSeries({color:"#FF6EA9",lineWidth:2,priceScaleId:'macd',priceLineVisible:false,lastValueVisible:false});
   var deaSeri=chart.addLineSeries({color:"#9B6DFF",lineWidth:2,priceScaleId:'macd',priceLineVisible:false,lastValueVisible:false});
-  chart.priceScale('right').applyOptions({scaleMargins:{top:0.05,bottom:0.30}});
-  chart.priceScale('macd').applyOptions({scaleMargins:{top:0.78,bottom:0.02},visible:true});
-  var r=await fetch(BASE+"/api/v3/klines?symbol="+sym+"&interval="+tf+"&limit=200");
-  var d=await r.json();
-  var closes=d.map(x=>parseFloat(x[4]));
-  var e7=emaHesapla(closes,7); var e25=emaHesapla(closes,25); var e99=emaHesapla(closes,99);
+  chart.priceScale('right').applyOptions({scaleMargins:{top:0.05,bottom:0.30}});chart.priceScale('macd').applyOptions({scaleMargins:{top:0.78,bottom:0.02},visible:true});
+  var r=await fetch(BASE+"/api/v3/klines?symbol="+sym+"&interval="+tf+"&limit=200");var d=await r.json();var closes=d.map(x=>parseFloat(x[4]));
+  var e7=emaHesapla(closes,7);var e25=emaHesapla(closes,25);var e99=emaHesapla(closes,99);
   var candles=d.map(x=>({time:x[0]/1000,open:parseFloat(x[1]),high:parseFloat(x[2]),low:parseFloat(x[3]),close:parseFloat(x[4])}));
-  candle.setData(candles); l7.setData(candles.map((c,i)=>({time:c.time,value:e7[i]}))); l25.setData(candles.map((c,i)=>({time:c.time,value:e25[i]}))); l99.setData(candles.map((c,i)=>({time:c.time,value:e99[i]})));
-  var m=macdHesapla(closes);
-  histSeri.setData(candles.map((c,i)=>({time:c.time,value:m.hist[i],color:m.hist[i]>=0?'#0ecb81':'#f6465d'})));
-  difSeri.setData(candles.map((c,i)=>({time:c.time,value:m.dif[i]})));
-  deaSeri.setData(candles.map((c,i)=>({time:c.time,value:m.dea[i]})));
-  // ALARM ÇİZGİSİ GRAFİKTE: Bu coin için kurulu alarm varsa sarı çizgi çek
-  let buCoinAlarmlar=alarmlar.filter(a=>a.sym==sym);
-  buCoinAlarmlar.forEach(a=>{
-    candle.createPriceLine({price:a.fiyat,color:'#f0b90b',lineWidth:2,lineStyle:2,axisLabelVisible:true,title:'🔔 ALARM '+a.fiyat});
-  });
-  let markers=[];
-  for(let i=1;i<candles.length;i++){
-    let alKesisim=e7[i-1]<e99[i-1]&&e7[i]>=e99[i];
-    let satKesisim=e7[i-1]>e99[i-1]&&e7[i]<=e99[i];
-    if(alKesisim&&m.dif[i]>m.dea[i]) markers.push({time:candles[i].time,position:'belowBar',color:'#0ecb81',shape:'arrowUp',text:'AL'});
-    else if(satKesisim&&m.dif[i]<m.dea[i]) markers.push({time:candles[i].time,position:'aboveBar',color:'#f6465d',shape:'arrowDown',text:'SAT'});
-  }
-  candle.setMarkers(markers);
-  chart.timeScale().fitContent();
-  let son=candles[candles.length-1];
-  let suAnAl=e7[e7.length-1]>e99[e99.length-1]&&m.dif[m.dif.length-1]>m.dea[m.dea.length-1];
-  let suAnSat=e7[e7.length-1]<e99[e99.length-1]&&m.dif[m.dif.length-1]<m.dea[m.dea.length-1];
-  let rozet=document.getElementById('sinyalRozet');
-  rozet.style.cssText='position:absolute;top:10px;left:10px;z-index:5;padding:8px 14px;border-radius:10px;font-weight:800;font-size:16px;display:block;'+(suAnAl?'background:#0ecb81;color:#000':suAnSat?'background:#f6465d;color:#fff':'background:#2b3139;color:#aaa');
-  rozet.innerText=suAnAl?'🟢 AL':suAnSat?'🔴 SAT':'⏳ BEKLE';
+  candle.setData(candles);l7.setData(candles.map((c,i)=>({time:c.time,value:e7[i]})));l25.setData(candles.map((c,i)=>({time:c.time,value:e25[i]})));l99.setData(candles.map((c,i)=>({time:c.time,value:e99[i]})));
+  var m=macdHesapla(closes);histSeri.setData(candles.map((c,i)=>({time:c.time,value:m.hist[i],color:m.hist[i]>=0?'#0ecb81':'#f6465d'})));difSeri.setData(candles.map((c,i)=>({time:c.time,value:m.dif[i]})));deaSeri.setData(candles.map((c,i)=>({time:c.time,value:m.dea[i]})));
+  let buCoinAlarmlar=alarmlar.filter(a=>a.sym==sym);buCoinAlarmlar.forEach(a=>{candle.createPriceLine({price:a.fiyat,color:'#f0b90b',lineWidth:2,lineStyle:2,axisLabelVisible:true,title:'🔔 ALARM '+a.fiyat});});
+  let markers=[];for(let i=1;i<candles.length;i++){let alKesisim=e7[i-1]<e99[i-1]&&e7[i]>=e99[i];let satKesisim=e7[i-1]>e99[i-1]&&e7[i]<=e99[i];if(alKesisim&&m.dif[i]>m.dea[i]) markers.push({time:candles[i].time,position:'belowBar',color:'#0ecb81',shape:'arrowUp',text:'AL'});else if(satKesisim&&m.dif[i]<m.dea[i]) markers.push({time:candles[i].time,position:'aboveBar',color:'#f6465d',shape:'arrowDown',text:'SAT'});}
+  candle.setMarkers(markers);chart.timeScale().fitContent();
+  let son=candles[candles.length-1];let suAnAl=e7[e7.length-1]>e99[e99.length-1]&&m.dif[m.dif.length-1]>m.dea[m.dea.length-1];let suAnSat=e7[e7.length-1]<e99[e99.length-1]&&m.dif[m.dif.length-1]<m.dea[m.dea.length-1];
+  let rozet=document.getElementById('sinyalRozet');rozet.style.cssText='position:absolute;top:10px;left:10px;z-index:5;padding:8px 14px;border-radius:10px;font-weight:800;font-size:16px;display:block;'+(suAnAl?'background:#0ecb81;color:#000':suAnSat?'background:#f6465d;color:#fff':'background:#2b3139;color:#aaa');rozet.innerText=suAnAl?'🟢 AL':suAnSat?'🔴 SAT':'⏳ BEKLE';
   document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf} • O ${son.open} H ${son.high} L ${son.low} C ${son.close} &nbsp; | &nbsp; <span style="color:#FFD700">EMA7 ${e7[e7.length-1].toFixed(4)}</span> <span style="color:#9B6DFF">EMA99 ${e99[e99.length-1].toFixed(4)}</span>`;
   document.getElementById('macdDeger').innerHTML=`MACD DIF ${m.dif[m.dif.length-1].toFixed(4)} DEA ${m.dea[m.dea.length-1].toFixed(4)}`;
   document.getElementById('gDurum').innerText=sym+" | "+(e7[e7.length-1]>e99[e99.length-1]?"EMA7 ÜSTTE":"EMA7 ALTTA")+" | "+(m.dif[m.dif.length-1]>m.dea[m.dea.length-1]?"MACD ALDA":"MACD SATTA");
