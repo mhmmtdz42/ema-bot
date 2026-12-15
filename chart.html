@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafik</title>
+<style>
+body{margin:0;background:#0b0e11;color:#fff;font-family:Arial}
+header{padding:12px;background:#1e2329;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:18px} header a{color:#f0b90b;text-decoration:none;font-weight:700}
+#tv{height:calc(100vh - 100px)}
+.bilgi{padding:12px;font-size:13px;color:#848e9c;text-align:center}
+.bilgi b{color:#0ecb81}
+</style>
+</head>
+<body>
+<header><a href="index.html">← Geri</a><b id="baslik">Grafik</b><a href="#" onclick="location.reload()">Yenile ↻</a></header>
+<div id="tv"></div>
+<div class="bilgi">🟡 Sarı çizgi = <b>EMA 7</b> &nbsp; 🔵 Mavi çizgi = <b>EMA 99</b><br>Sarı maviyi yukarı keserse BUY sinyalidir (15dk)</div>
+<script src="https://s3.tradingview.com/tv.js"></script>
+<script>
+const p=new URLSearchParams(location.search);
+const sym=p.get('symbol')||'BTCUSDT';
+document.getElementById('baslik').innerText=sym;
+new TradingView.widget({
+  autosize:true, symbol:"BINANCE:"+sym, interval:"15", timezone:"Europe/Istanbul",
+  theme:"dark", style:"1", locale:"tr", toolbar_bg:"#1e2329",
+  enable_publishing:false, hide_side_toolbar:false, allow_symbol_change:true,
+  studies: [
+    {id:"EMA@tv-basicstudies", inputs:{length:7}},
+    {id:"EMA@tv-basicstudies", inputs:{length:99}}
+  ],
+  container_id:"tv"
+});
+</script>
+</body>
+</html>
