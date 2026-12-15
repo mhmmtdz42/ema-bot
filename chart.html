@@ -1,37 +1,38 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grafik</title>
-<style>
-body{margin:0;background:#0b0e11;color:#fff;font-family:Arial}
-header{padding:12px;background:#1e2329;display:flex;justify-content:space-between;align-items:center}
-header b{font-size:18px} header a{color:#f0b90b;text-decoration:none;font-weight:700}
-#tv{height:calc(100vh - 100px)}
-.bilgi{padding:12px;font-size:13px;color:#848e9c;text-align:center}
-.bilgi b{color:#0ecb81}
-</style>
+<title>Chart</title>
+<style>body{margin:0;background:#0b0e11;color:#fff;font-family:Arial} header{padding:12px;background:#1e2329;display:flex;justify-content:space-between} a{color:#f0b90b;text-decoration:none;font-weight:700} #c{height:70vh} .b{padding:10px;text-align:center;font-size:13px;color:#aaa} .b b{color:#fff} .sari{color:#FFD700} .mavi{color:#2962FF}</style>
 </head>
 <body>
-<header><a href="index.html">← Geri</a><b id="baslik">Grafik</b><a href="#" onclick="location.reload()">Yenile ↻</a></header>
-<div id="tv"></div>
-<div class="bilgi">🟡 Sarı çizgi = <b>EMA 7</b> &nbsp; 🔵 Mavi çizgi = <b>EMA 99</b><br>Sarı maviyi yukarı keserse BUY sinyalidir (15dk)</div>
-<script src="https://s3.tradingview.com/tv.js"></script>
+<header><a href="index.html">← Geri</a><b id="t">Grafik</b><a href="#" onclick="location.reload()">Yenile ↻</a></header>
+<div id="c"></div>
+<div class="b"><span class="sari">● Sarı = EMA 7</span> &nbsp; <span class="mavi">● Mavi = EMA 99</span><br><b id="durum">Yükleniyor...</b></div>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
-const p=new URLSearchParams(location.search);
-const sym=p.get('symbol')||'BTCUSDT';
-document.getElementById('baslik').innerText=sym;
-new TradingView.widget({
-  autosize:true, symbol:"BINANCE:"+sym, interval:"15", timezone:"Europe/Istanbul",
-  theme:"dark", style:"1", locale:"tr", toolbar_bg:"#1e2329",
-  enable_publishing:false, hide_side_toolbar:false, allow_symbol_change:true,
-  studies: [
-    {id:"EMA@tv-basicstudies", inputs:{length:7}},
-    {id:"EMA@tv-basicstudies", inputs:{length:99}}
-  ],
-  container_id:"tv"
-});
+var sym=new URLSearchParams(location.search).get("symbol")||"BTCUSDT";
+document.getElementById("t").innerText=sym;
+function ema(arr,span){var k=2/(span+1);var e=arr[0];var out=[e];for(var i=1;i<arr.length;i++){e=arr[i]*k+e*(1-k);out.push(e);}return out;}
+async function yukle(){
+var chart=LightweightCharts.createChart(document.getElementById("c"),{layout:{background:{color:"#0b0e11"},textColor:"#fff"},grid:{vertLines:{color:"#222"},horzLines:{color:"#222"}},timeScale:{timeVisible:true}});
+var candle=chart.addCandlestickSeries({upColor:"#0ecb81",downColor:"#f6465d",wickUpColor:"#0ecb81",wickDownColor:"#f6465d"});
+var l7=chart.addLineSeries({color:"#FFD700",lineWidth:2});
+var l99=chart.addLineSeries({color:"#2962FF",lineWidth:2});
+var r=await fetch("https://data-api.binance.vision/api/v3/klines?symbol="+sym+"&interval=15m&limit=200");
+var d=await r.json();
+var closes=d.map(x=>parseFloat(x[4]));
+var e7=ema(closes,7); var e99=ema(closes,99);
+var candles=d.map(x=>({time:x[0]/1000,open:parseFloat(x[1]),high:parseFloat(x[2]),low:parseFloat(x[3]),close:parseFloat(x[4])}));
+candle.setData(candles);
+l7.setData(candles.map((c,i)=>({time:c.time,value:e7[i]})));
+l99.setData(candles.map((c,i)=>({time:c.time,value:e99[i]})));
+chart.timeScale().fitContent();
+var son=e7[e7.length-1]>e99[e99.length-1]?"EMA7 ÜSTTE - Yükseliş tarafı":"EMA7 ALTTA - Düşüş tarafı";
+document.getElementById("durum").innerText=sym+" | "+son;
+}
+yukle();
 </script>
 </body>
 </html>
