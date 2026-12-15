@@ -15,9 +15,9 @@ header b{font-size:18px} header b span{color:#f0b90b}
 #zaman button.active{background:#f0b90b;color:#000}
 #bilgi{font-size:12px;color:#aaa;margin-bottom:8px}
 #bilgi b{color:#fff}
-#chartDiv{height:40vh;background:#0b0e11;border-radius:12px;touch-action:none}
+#chartDiv{height:40vh;background:#0b0e11;border-radius:12px;touch-action:pan-x}
 #macdBaslik{font-size:12px;color:#aaa;margin:10px 0 4px;display:flex;justify-content:space-between}
-#macdDiv{height:15vh;background:#0b0e11;border-radius:12px;touch-action:none}
+#macdDiv{height:15vh;background:#0b0e11;border-radius:12px;pointer-events:none}
 #gDurum{padding:10px;text-align:center;color:#aaa;font-size:13px}
 #sag{flex:1;max-width:430px;display:flex;flex-direction:column;background:#14171a}
 #listeBaslik{padding:14px 12px 0;font-size:16px;font-weight:800}
@@ -103,16 +103,14 @@ async function grafikAc(sym){
   document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf}`;
   document.getElementById('gDurum').innerText='Yükleniyor...';
   document.getElementById('chartDiv').innerHTML=''; document.getElementById('macdDiv').innerHTML='';
-  var ortak={layout:{background:{color:"#0b0e11"},textColor:"#fff"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true},handleScroll:{mouse:true,touch:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouse:false,touch:false,pinch:false,axisPressedMouseMove:false}};
-  var chart=LightweightCharts.createChart(document.getElementById("chartDiv"),ortak);
+  var chart=LightweightCharts.createChart(document.getElementById("chartDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#fff"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true},handleScroll:{mouse:true,touch:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouse:false,touch:false,pinch:false,axisPressedMouseMove:false}});
   var candle=chart.addCandlestickSeries({upColor:"#0ecb81",downColor:"#f6465d",wickUpColor:"#0ecb81",wickDownColor:"#f6465d"});
   var l7=chart.addLineSeries({color:"#FFD700",lineWidth:2});
   var l25=chart.addLineSeries({color:"#FF6EA9",lineWidth:2});
   var l99=chart.addLineSeries({color:"#9B6DFF",lineWidth:2});
-  var mChart=LightweightCharts.createChart(document.getElementById("macdDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#aaa"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true},handleScroll:{mouse:true,touch:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouse:false,touch:false,pinch:false,axisPressedMouseMove:false}});
-  let kilit=false;
-  function bagla(a,b){a.timeScale().subscribeVisibleTimeRangeChange(r=>{if(kilit||!r) return; kilit=true; try{b.timeScale().setVisibleRange(r);}catch(e){} setTimeout(()=>kilit=false,30);});}
-  bagla(chart,mChart); bagla(mChart,chart);
+  var mChart=LightweightCharts.createChart(document.getElementById("macdDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#aaa"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true},handleScroll:false,handleScale:false});
+  // TEK YÖNLÜ KİLİT: sadece üst grafik MACD'yi sürüklesin, tersi yok
+  chart.timeScale().subscribeVisibleTimeRangeChange(r=>{if(!r) return; try{mChart.timeScale().setVisibleRange(r);}catch(e){}});
   var r=await fetch(BASE+"/api/v3/klines?symbol="+sym+"&interval="+tf+"&limit=200");
   var d=await r.json();
   var closes=d.map(x=>parseFloat(x[4]));
