@@ -37,7 +37,8 @@ async function tara(){
   try{
     document.getElementById('loading').innerText='Binance bağlanıyor...';
     let tick=await (await fetch(BASE+"/api/v3/ticker/24hr")).json();
-    let usdt=tick.filter(t=>t.symbol.endsWith('USDT')&&!t.symbol.endsWith('UPUSDT')&&!t.symbol.endsWith('DOWNUSDT')).sort((a,b)=>parseFloat(b.quoteVolume)-parseFloat(a.quoteVolume)).slice(0,40);
+    let haric=['USDCUSDT','USD1USDT','FDUSDUSDT','TUSDUSDT','DAIUSDT','USDPUSDT'];
+    let usdt=tick.filter(t=>t.symbol.endsWith('USDT')&&!t.symbol.endsWith('UPUSDT')&&!t.symbol.endsWith('DOWNUSDT')&&!haric.includes(t.symbol)).sort((a,b)=>parseFloat(b.quoteVolume)-parseFloat(a.quoteVolume)).slice(0,40);
     let fiyat={}; usdt.forEach(t=>fiyat[t.symbol]=parseFloat(t.lastPrice));
     document.getElementById('loading').innerText='40 coin taranıyor...';
     let istekler=usdt.map(async t=>{
@@ -61,7 +62,7 @@ function render(){
   if(aktifEkran=='kesisim') l=l.filter(c=>c.kesisim);
   let html='';
   if(aktifEkran=='kesisim'&&l.length==0) html='<div style="text-align:center;padding:40px;color:#848e9c">Şu an kesişim yok.<br>15 dk sonra tekrar bak.</div>';
-  l.forEach(c=>{html+=`<div class="card" oonclick="location.href='chart.html?symbol='+c.sym""><div><b>${c.sym}</b><br><small>${c.durum} • 15m • Grafik ↗</small></div><div class="price">$${c.fiyat}<br><span class="badge ${c.kesisim?'buy':'wait'}">${c.kesisim?'🚀 BUY KESİŞİM':'BEKLE'}</span></div></div>`;});
+  l.forEach(c=>{html+=`<div class="card" onclick="location.href='chart.html?symbol='+c.sym"><div><b>${c.sym}</b><br><small>${c.durum} • 15m • Grafik ↗</small></div><div class="price">$${c.fiyat}<br><span class="badge ${c.kesisim?'buy':'wait'}">${c.kesisim?'🚀 BUY KESİŞİM':'BEKLE'}</span></div></div>`;});
   document.getElementById('liste').innerHTML=html;
 }
 tara();
