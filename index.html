@@ -62,7 +62,7 @@ function render(){
   if(aktifEkran=='kesisim') l=l.filter(c=>c.kesisim);
   let html='';
   if(aktifEkran=='kesisim'&&l.length==0) html='<div style="text-align:center;padding:40px;color:#848e9c">Şu an kesişim yok.<br>15 dk sonra tekrar bak.</div>';
-  l.forEach(c=>{html+=`<div class="card" onclick="location.href='chart.html?symbol='+c.sym"><div><b>${c.sym}</b><br><small>${c.durum} • 15m • Grafik ↗</small></div><div class="price">$${c.fiyat}<br><span class="badge ${c.kesisim?'buy':'wait'}">${c.kesisim?'🚀 BUY KESİŞİM':'BEKLE'}</span></div></div>`;});
+  l.forEach(c=>{html+=`<a href="chart.html?symbol=${c.sym}" style="text-decoration:none;color:#fff;display:block"><div class="card"><div><b>${c.sym}</b><br><small>${c.durum} • 15m • Grafik ↗</small></div><div class="price">$${c.fiyat}<br><span class="badge ${c.kesisim?'buy':'wait'}">${c.kesisim?'🚀 BUY KESİŞİM':'BEKLE'}</span></div></div></a>`;});
   document.getElementById('liste').innerHTML=html;
 }
 tara();
