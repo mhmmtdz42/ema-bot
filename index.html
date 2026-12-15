@@ -46,7 +46,7 @@ header b{font-size:16px} header b span{color:#f0b90b}
 <div id="altBilgi">🟡 EMA 7 &nbsp; 🩷 EMA 25 &nbsp; 🟣 EMA 99 &nbsp; | &nbsp; <span id="macdDeger"></span></div>
 </div>
 <div id="sag">
-<div id="listeBaslik">Piyasalar <span style="color:#848e9c;font-weight:400;font-size:12px">• Spot USDT • 24h</span></div>
+<div id="listeBaslik">Piyasalar <span style="color:#848e9c;font-weight:400;font-size:12px">• Sadece Canlı • Hacim > 1M $</span></div>
 <div id="tablar"><button data-mod="tum" class="active">Tümü</button><button data-mod="kesisim">🚀 EMA Kesişim</button><button data-mod="macd">📊 MACD Al</button></div>
 <input id="search" placeholder="🔍 Ara... BTC, ETH, SOL" oninput="filtrele()">
 <div id="listeBaslikSatir"><span>Coin / Hacim</span><span>Fiyat / 24h</span></div>
@@ -64,17 +64,31 @@ document.querySelectorAll('#zaman button').forEach(b=>b.onclick=()=>{document.qu
 document.querySelectorAll('#tablar button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tablar button').forEach(x=>x.classList.remove('active'));b.classList.add('active');mod=b.dataset.mod;render();});
 async function tara(){
   try{
-    document.getElementById('loading').innerText='Binance bağlanıyor...';
+    document.getElementById('loading').innerText='Canlı coinler taranıyor...';
     let tick=await (await fetch(BASE+"/api/v3/ticker/24hr")).json();
     let haric=['USDCUSDT','USD1USDT','FDUSDUSDT','TUSDUSDT','DAIUSDT','USDPUSDT','BFUSDUSDT'];
-    let usdt=tick.filter(t=>t.symbol.endsWith('USDT')&&!t.symbol.endsWith('UPUSDT')&&!t.symbol.endsWith('DOWNUSDT')&&!t.symbol.endsWith('BULLUSDT')&&!t.symbol.endsWith('BEARUSDT')&&!haric.includes(t.symbol)).sort((a,b)=>parseFloat(b.priceChangePercent)-parseFloat(a.priceChangePercent)).slice(0,200);
+    // 1. SADECE CANLI COİNLER: 24h Hacim > 1 Milyon $ + En az 500 işlem
+    // 2. SIRALAMA HACİME GÖRE: En tepede BTC, ETH, SOL olacak, ölü pump coinleri değil
+    let usdt=tick.filter(t=>t.symbol.endsWith('USDT')&&!t.symbol.endsWith('UPUSDT')&&!t.symbol.endsWith('DOWNUSDT')&&!t.symbol.endsWith('BULLUSDT')&&!t.symbol.endsWith('BEARUSDT')&&!haric.includes(t.symbol)&&parseFloat(t.quoteVolume)>1000000&&parseInt(t.count)>500).sort((a,b)=>parseFloat(b.quoteVolume)-parseFloat(a.quoteVolume)).slice(0,150);
     let bilgi={}; usdt.forEach(t=>bilgi[t.symbol]={fiyat:parseFloat(t.lastPrice), degisim:parseFloat(t.priceChangePercent), hacim:parseFloat(t.quoteVolume)});
-    document.getElementById('loading').innerText='Toplam '+usdt.length+' coin taranıyor...';
-    for(let i=0;i<usdt.length;i+=20){
-      let grup=usdt.slice(i,i+20);
-      let istekler=grup.map(async t=>{try{let kl=await (await fetch(`${BASE}/api/v3/klines?symbol=${t.symbol}&interval=15m&limit=110`)).json();let closes=kl.map(c=>parseFloat(c[4]));let e7=emaHesapla(closes,7);let e99=emaHesapla(closes,99);let kesisim=e7[e7.length-2]<e99[e99.length-2]&&e7[e7.length-1]>e99[e99.length-1];let m=macdHesapla(closes);let macdAl=m.dif[m.dif.length-1]>m.dea[m.dea.length-1]&&m.dif[m.dif.length-2]<=m.dea[m.dea.length-2];return {sym:t.symbol, fiyat:bilgi[t.symbol].fiyat, degisim:bilgi[t.symbol].degisim, hacim:bilgi[t.symbol].hacim, kesisim, macdAl, durum:e7[e7.length-1]>e99[e99.length-1]?'EMA7 ÜSTTE':'EMA7 ALTTA'};}catch(e){return null;}});
+    document.getElementById('loading').innerText='Toplam '+usdt.length+' canlı coin taranıyor...';
+    for(let i=0;i<usdt.length;i+=15){
+      let grup=usdt.slice(i,i+15);
+      let istekler=grup.map(async t=>{
+        try{
+          let kl=await (await fetch(`${BASE}/api/v3/klines?symbol=${t.symbol}&interval=15m&limit=110`)).json();
+          // 3. SON MUM TAZE Mİ? Son mum 1 saatten eskiyse bu coin ölüdür, listeye alma
+          let sonMumZamani=kl[kl.length-1][0];
+          if(Date.now()-sonMumZamani>3600000) return null;
+          let closes=kl.map(c=>parseFloat(c[4]));
+          let e7=emaHesapla(closes,7);let e99=emaHesapla(closes,99);
+          let kesisim=e7[e7.length-2]<e99[e99.length-2]&&e7[e7.length-1]>e99[e99.length-1];
+          let m=macdHesapla(closes);let macdAl=m.dif[m.dif.length-1]>m.dea[m.dea.length-1]&&m.dif[m.dif.length-2]<=m.dea[m.dea.length-2];
+          return {sym:t.symbol, fiyat:bilgi[t.symbol].fiyat, degisim:bilgi[t.symbol].degisim, hacim:bilgi[t.symbol].hacim, kesisim, macdAl, durum:e7[e7.length-1]>e99[e99.length-1]?'EMA7 ÜSTTE':'EMA7 ALTTA'};
+        }catch(e){return null;}
+      });
       tum=tum.concat((await Promise.all(istekler)).filter(Boolean));
-      document.getElementById('sayac').innerText=tum.length+' / '+usdt.length+' coin';
+      document.getElementById('sayac').innerText=tum.length+' / '+usdt.length+' canlı';
       document.getElementById('loading').innerText=tum.length+' / '+usdt.length+' yüklendi...';
       render();
     }
@@ -88,9 +102,10 @@ function render(){
   let l=tum.filter(c=>c.sym.includes(arama));
   if(mod=='kesisim') l=l.filter(c=>c.kesisim);
   if(mod=='macd') l=l.filter(c=>c.macdAl);
-  l.sort((a,b)=>b.degisim-a.degisim);
+  // Liste her zaman hacime göre sıralı kalsın
+  l.sort((a,b)=>b.hacim-a.hacim);
   let html='';
-  if(l.length==0) html='<div style="text-align:center;padding:20px;color:#848e9c;font-size:12px">Bu sekmede coin yok...</div>';
+  if(l.length==0) html='<div style="text-align:center;padding:20px;color:#848e9c;font-size:12px">Bu sekmede canlı sinyal yok...</div>';
   l.forEach(c=>{let renk=c.degisim>=0?'yesil':'kirmizi';let ok=c.degisim>=0?'▲':'▼';let etiket='';if(c.kesisim) etiket=' 🚀';if(c.macdAl) etiket+=' 📊';html+=`<div class="satir ${c.sym==secili?'secili':''}" onclick="grafikAc('${c.sym}')"><div><b>${c.sym.replace('USDT','')}<span style="color:#848e9c;font-weight:400"> / USDT</span>${etiket}</b><small>${c.durum} • ${kisaHacim(c.hacim)}</small></div><div class="fiyat">$${c.fiyat}<br><span class="rozet ${renk}">${ok} ${c.degisim>=0?'+':''}${c.degisim.toFixed(2)}%</span></div></div>`;});
   document.getElementById('liste').innerHTML=html;
 }
