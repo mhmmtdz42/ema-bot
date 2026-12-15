@@ -16,7 +16,7 @@ def telegram_gonder(mesaj):
 
 def tara():
     print("Tarama basladi - BINANCE GLOBAL SPOT USDT - SADECE EMA - 15m")
-    BASE = "https://api.binance.com"
+    BASE = "https://data-api.binance.vision"
     coins = requests.get(f"{BASE}/api/v3/exchangeInfo", timeout=15).json()['symbols']
     try_list = []
     for s in coins:
