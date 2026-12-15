@@ -5,60 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EMA + MACD Spot</title>
 <style>
-*{box-sizing:border-box} body{margin:0;font-family:-apple-system,Arial;background:#0b0e11;color:#fff}
-header{padding:12px 16px;background:#1e2329;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
-header b{font-size:18px} header b span{color:#f0b90b}
-#ana{display:flex;min-height:calc(100vh - 53px)}
-#sol{flex:1.6;padding:12px;border-right:1px solid #2b3139}
-#zaman{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
-#zaman button{background:#2b3139;color:#aaa;border:0;padding:8px 12px;border-radius:8px;font-weight:700;cursor:pointer}
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,Arial;background:#0b0e11;color:#fff;height:100vh;overflow:hidden}
+header{height:48px;padding:0 14px;background:#1e2329;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:16px} header b span{color:#f0b90b}
+#ana{display:flex;height:calc(100vh - 48px)}
+#sol{flex:1.6;padding:10px;border-right:1px solid #2b3139;display:flex;flex-direction:column}
+#zaman{display:flex;gap:5px;margin-bottom:6px}
+#zaman button{background:#2b3139;color:#aaa;border:0;padding:6px 10px;border-radius:7px;font-weight:700;font-size:12px;cursor:pointer}
 #zaman button.active{background:#f0b90b;color:#000}
-#bilgi{font-size:12px;color:#aaa;margin-bottom:8px}
+#bilgi{font-size:11px;color:#aaa;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bilgi b{color:#fff}
-#chartDiv{height:62vh;background:#0b0e11;border-radius:12px;touch-action:pan-x}
-#gDurum{padding:10px;text-align:center;color:#aaa;font-size:13px}
-#sag{flex:1;max-width:430px;display:flex;flex-direction:column;background:#14171a}
-#listeBaslik{padding:14px 12px 0;font-size:16px;font-weight:800}
-#tablar{display:flex;gap:18px;padding:10px 12px;border-bottom:1px solid #2b3139;overflow-x:auto;white-space:nowrap}
-#tablar button{background:none;border:0;color:#848e9c;font-size:14px;font-weight:600;padding:6px 0;cursor:pointer}
+#chartDiv{flex:1;min-height:0;background:#0b0e11;border-radius:10px;touch-action:pan-x}
+#altBilgi{padding:6px 0 0;text-align:center;color:#aaa;font-size:11px}
+#sag{flex:1;max-width:380px;display:flex;flex-direction:column;background:#14171a;min-height:0}
+#listeBaslik{padding:10px 10px 0;font-size:14px;font-weight:800}
+#tablar{display:flex;gap:14px;padding:8px 10px;border-bottom:1px solid #2b3139}
+#tablar button{background:none;border:0;color:#848e9c;font-size:13px;font-weight:600;padding:4px 0;cursor:pointer;white-space:nowrap}
 #tablar button.active{color:#f0b90b;border-bottom:2px solid #f0b90b}
-#search{margin:10px 12px;padding:11px;border-radius:10px;border:0;background:#2b3139;color:#fff}
-#listeBaslikSatir{display:flex;justify-content:space-between;padding:6px 14px;color:#848e9c;font-size:12px}
-#liste{overflow-y:auto;flex:1;padding-bottom:20px}
-.satir{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;border-left:3px solid transparent}
+#search{margin:8px 10px;padding:8px 10px;border-radius:8px;border:0;background:#2b3139;color:#fff;font-size:13px}
+#listeBaslikSatir{display:flex;justify-content:space-between;padding:4px 10px;color:#848e9c;font-size:11px}
+#liste{overflow-y:auto;flex:1;min-height:0;padding-bottom:10px}
+.satir{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;cursor:pointer;border-left:2px solid transparent}
 .satir.secili{background:#1e2329;border-left-color:#f0b90b}
-.satir b{font-size:14px;display:block}.satir small{color:#848e9c;font-size:11px}
-.fiyat{text-align:right;font-size:14px;font-weight:700}
+.satir b{font-size:12px;display:block;line-height:1.2}.satir small{color:#848e9c;font-size:10px}
+.fiyat{text-align:right;font-size:12px;font-weight:700;line-height:1.2}
 .yesil{color:#0ecb81}.kirmizi{color:#f6465d}
-.rozet{display:inline-block;margin-top:4px;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:700}
+.rozet{display:inline-block;margin-top:2px;padding:2px 6px;border-radius:5px;font-size:11px;font-weight:700}
 .rozet.yesil{background:rgba(14,203,129,.15);color:#0ecb81}.rozet.kirmizi{background:rgba(246,70,93,.15);color:#f6465d}
-#loading{text-align:center;padding:20px;color:#848e9c}
+#loading{text-align:center;padding:16px;color:#848e9c;font-size:13px}
 @media(max-width:800px){
 #ana{flex-direction:column}
-/* TELEFONDA GRAFİK ÜSTTE YAPIŞKAN KALSIN */
-#sol{position:sticky;top:53px;z-index:10;background:#0b0e11;border-right:0;border-bottom:2px solid #f0b90b;padding-bottom:8px}
-#chartDiv{height:38vh}
-#gDurum{display:none}
-#sag{max-width:none}
+#sol{flex:none;height:52vh;border-right:0;border-bottom:2px solid #f0b90b;padding:8px}
+#sag{max-width:none;flex:1;min-height:0}
+#chartDiv{flex:1}
 }
 </style>
 </head>
 <body>
-<header><b>📱 <span>EMA + MACD</span> SPOT</b><span id="sayac" style="font-size:12px;color:#848e9c"></span></header>
+<header><b>📱 <span>EMA + MACD</span> SPOT</b><span id="sayac" style="font-size:11px;color:#848e9c"></span></header>
 <div id="ana">
 <div id="sol">
-<div id="zaman"><button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m" class="active">15m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d">1D</button></div>
+<div id="zaman"><button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m" class="active">15m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d">1D</button><span id="gDurum" style="margin-left:auto;font-size:11px;color:#aaa;align-self:center"></span></div>
 <div id="bilgi">Bir coin seç 👉</div>
 <div id="chartDiv"></div>
-<div id="gDurum">Listeden bir coin'e tıkla</div>
-<div style="text-align:center;color:#aaa;font-size:12px">🟡 EMA 7 &nbsp; 🩷 EMA 25 &nbsp; 🟣 EMA 99 &nbsp; | &nbsp; MACD altta aynı grafikte</div>
-<div id="macdDeger" style="text-align:center;font-size:12px;color:#aaa;margin-top:6px"></div>
+<div id="altBilgi">🟡 EMA 7 &nbsp; 🩷 EMA 25 &nbsp; 🟣 EMA 99 &nbsp; | &nbsp; <span id="macdDeger"></span></div>
 </div>
 <div id="sag">
-<div id="listeBaslik">Piyasalar <span style="color:#848e9c;font-weight:400;font-size:13px">• Spot USDT</span></div>
-<div id="tablar"><button data-mod="tum" class="active">Tümü</button><button data-mod="yukselen">📈 Yükselenler</button><button data-mod="dusen">📉 Düşenler</button><button data-mod="kesisim">🚀 EMA Kesişim</button><button data-mod="macd">📊 MACD Al</button></div>
+<div id="listeBaslik">Piyasalar <span style="color:#848e9c;font-weight:400;font-size:12px">• Spot USDT • 24h</span></div>
+<div id="tablar"><button data-mod="tum" class="active">Tümü</button><button data-mod="kesisim">🚀 EMA Kesişim</button><button data-mod="macd">📊 MACD Al</button></div>
 <input id="search" placeholder="🔍 Ara... BTC, ETH, SOL" oninput="filtrele()">
-<div id="listeBaslikSatir"><span>Coin / 24h Hacim</span><span>Son Fiyat / 24h Değişim</span></div>
+<div id="listeBaslikSatir"><span>Coin / Hacim</span><span>Fiyat / 24h</span></div>
 <div id="loading">Yükleniyor...</div>
 <div id="liste"></div>
 </div>
@@ -89,17 +85,15 @@ async function tara(){
   grafikAc('BTCUSDT');
 }
 function filtrele(){arama=document.getElementById('search').value.toUpperCase();render();}
-function kisaHacim(v){if(v>=1e9) return (v/1e9).toFixed(2)+'B'; if(v>=1e6) return (v/1e6).toFixed(1)+'M'; if(v>=1e3) return (v/1e3).toFixed(1)+'K'; return v.toFixed(0);}
+function kisaHacim(v){if(v>=1e9) return (v/1e9).toFixed(1)+'B'; if(v>=1e6) return (v/1e6).toFixed(1)+'M'; if(v>=1e3) return (v/1e3).toFixed(0)+'K'; return v.toFixed(0);}
 function render(){
   let l=tum.filter(c=>c.sym.includes(arama));
-  if(mod=='yukselen') l=l.filter(c=>c.degisim>0);
-  if(mod=='dusen') l=l.filter(c=>c.degisim<0);
   if(mod=='kesisim') l=l.filter(c=>c.kesisim);
   if(mod=='macd') l=l.filter(c=>c.macdAl);
   l.sort((a,b)=>b.degisim-a.degisim);
   let html='';
-  if(l.length==0) html='<div style="text-align:center;padding:30px;color:#848e9c">Bu sekmede coin yok, tarama devam ediyor...</div>';
-  l.forEach(c=>{let renk=c.degisim>=0?'yesil':'kirmizi';let ok=c.degisim>=0?'▲':'▼';let etiket='';if(c.kesisim) etiket=' 🚀';if(c.macdAl) etiket+=' 📊';html+=`<div class="satir ${c.sym==secili?'secili':''}" onclick="grafikAc('${c.sym}')"><div><b>${c.sym.replace('USDT','')}<span style="color:#848e9c;font-weight:400"> / USDT</span>${etiket}</b><small>${c.durum} • Hacim ${kisaHacim(c.hacim)}</small></div><div class="fiyat">$${c.fiyat}<br><span class="rozet ${renk}">${ok} ${c.degisim>=0?'+':''}${c.degisim.toFixed(2)}%</span></div></div>`;});
+  if(l.length==0) html='<div style="text-align:center;padding:20px;color:#848e9c;font-size:12px">Bu sekmede coin yok...</div>';
+  l.forEach(c=>{let renk=c.degisim>=0?'yesil':'kirmizi';let ok=c.degisim>=0?'▲':'▼';let etiket='';if(c.kesisim) etiket=' 🚀';if(c.macdAl) etiket+=' 📊';html+=`<div class="satir ${c.sym==secili?'secili':''}" onclick="grafikAc('${c.sym}')"><div><b>${c.sym.replace('USDT','')}<span style="color:#848e9c;font-weight:400"> / USDT</span>${etiket}</b><small>${c.durum} • ${kisaHacim(c.hacim)}</small></div><div class="fiyat">$${c.fiyat}<br><span class="rozet ${renk}">${ok} ${c.degisim>=0?'+':''}${c.degisim.toFixed(2)}%</span></div></div>`;});
   document.getElementById('liste').innerHTML=html;
 }
 async function grafikAc(sym){
@@ -130,7 +124,7 @@ async function grafikAc(sym){
   chart.timeScale().fitContent();
   let son=candles[candles.length-1];
   document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf} • O ${son.open} H ${son.high} L ${son.low} C ${son.close} &nbsp; | &nbsp; <span style="color:#FFD700">EMA7 ${e7[e7.length-1].toFixed(4)}</span> <span style="color:#FF6EA9">EMA25 ${e25[e25.length-1].toFixed(4)}</span> <span style="color:#9B6DFF">EMA99 ${e99[e99.length-1].toFixed(4)}</span>`;
-  document.getElementById('macdDeger').innerHTML=`MACD (12,26,9) &nbsp; <span style="color:#FF6EA9">DIF ${m.dif[m.dif.length-1].toFixed(4)}</span> &nbsp; <span style="color:#9B6DFF">DEA ${m.dea[m.dea.length-1].toFixed(4)}</span> &nbsp; <span style="color:${m.hist[m.hist.length-1]>=0?'#0ecb81':'#f6465d'}">MACD ${m.hist[m.hist.length-1].toFixed(4)}</span>`;
+  document.getElementById('macdDeger').innerHTML=`MACD <span style="color:#FF6EA9">DIF ${m.dif[m.dif.length-1].toFixed(4)}</span> <span style="color:#9B6DFF">DEA ${m.dea[m.dea.length-1].toFixed(4)}</span>`;
   let macdYon=m.dif[m.dif.length-1]>m.dea[m.dea.length-1]?"MACD ALDA":"MACD SATTA";
   document.getElementById('gDurum').innerText=sym+" | "+(e7[e7.length-1]>e99[e99.length-1]?"EMA7 ÜSTTE":"EMA7 ALTTA")+" | "+macdYon;
 }
