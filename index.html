@@ -46,7 +46,7 @@ header b{font-size:16px} header b span{color:#f0b90b}
 <div id="altBilgi">🟡 EMA 7 &nbsp; 🩷 EMA 25 &nbsp; 🟣 EMA 99 &nbsp; | &nbsp; <span id="macdDeger"></span></div>
 </div>
 <div id="sag">
-<div id="listeBaslik">Piyasalar <span style="color:#848e9c;font-weight:400;font-size:12px">• Spot USDT • 24h • Canlı</span></div>
+<div id="listeBaslik">Piyasalar <span style="color:#848e9c;font-weight:400;font-size:12px">• Spot USDT • 24h</span></div>
 <div id="tablar"><button data-mod="tum" class="active">Tümü</button><button data-mod="kesisim">🚀 EMA Kesişim</button><button data-mod="macd">📊 MACD Al</button></div>
 <input id="search" placeholder="🔍 Ara... BTC, ETH, SOL" oninput="filtrele()">
 <div id="listeBaslikSatir"><span>Coin / Hacim</span><span>Fiyat / 24h</span></div>
@@ -63,22 +63,24 @@ function macdHesapla(closes){let e12=emaHesapla(closes,12);let e26=emaHesapla(cl
 document.querySelectorAll('#zaman button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#zaman button').forEach(x=>x.classList.remove('active'));b.classList.add('active');tf=b.dataset.tf;grafikAc(secili);});
 document.querySelectorAll('#tablar button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tablar button').forEach(x=>x.classList.remove('active'));b.classList.add('active');mod=b.dataset.mod;render();});
 async function tara(){
-  let tick=await (await fetch(BASE+"/api/v3/ticker/24hr")).json();
-  let haric=['USDCUSDT','USD1USDT','FDUSDUSDT','TUSDUSDT','DAIUSDT','USDPUSDT','BFUSDUSDT'];
-  // SADECE SON 24 SAATTE HACİMİ OLAN CANLI COİNLER - ÖLÜLERİ AT
-  let usdt=tick.filter(t=>t.symbol.endsWith('USDT')&&!t.symbol.endsWith('UPUSDT')&&!t.symbol.endsWith('DOWNUSDT')&&!t.symbol.endsWith('BULLUSDT')&&!t.symbol.endsWith('BEARUSDT')&&!haric.includes(t.symbol)&&parseFloat(t.quoteVolume)>100000).sort((a,b)=>parseFloat(b.priceChangePercent)-parseFloat(a.priceChangePercent)).slice(0,200);
-  let bilgi={}; usdt.forEach(t=>bilgi[t.symbol]={fiyat:parseFloat(t.lastPrice), degisim:parseFloat(t.priceChangePercent), hacim:parseFloat(t.quoteVolume)});
-  document.getElementById('loading').innerText='Toplam '+usdt.length+' canlı coin taranıyor...';
-  for(let i=0;i<usdt.length;i+=20){
-    let grup=usdt.slice(i,i+20);
-    let istekler=grup.map(async t=>{try{let kl=await (await fetch(`${BASE}/api/v3/klines?symbol=${t.symbol}&interval=15m&limit=110&t=${Date.now()}`)).json();let closes=kl.map(c=>parseFloat(c[4]));let e7=emaHesapla(closes,7);let e99=emaHesapla(closes,99);let kesisim=e7[e7.length-2]<e99[e99.length-2]&&e7[e7.length-1]>e99[e99.length-1];let m=macdHesapla(closes);let macdAl=m.dif[m.dif.length-1]>m.dea[m.dea.length-1]&&m.dif[m.dif.length-2]<=m.dea[m.dea.length-2];return {sym:t.symbol, fiyat:bilgi[t.symbol].fiyat, degisim:bilgi[t.symbol].degisim, hacim:bilgi[t.symbol].hacim, kesisim, macdAl, durum:e7[e7.length-1]>e99[e99.length-1]?'EMA7 ÜSTTE':'EMA7 ALTTA'};}catch(e){return null;}});
-    tum=tum.concat((await Promise.all(istekler)).filter(Boolean));
-    document.getElementById('sayac').innerText=tum.length+' / '+usdt.length+' coin';
-    document.getElementById('loading').innerText=tum.length+' / '+usdt.length+' yüklendi...';
-    render();
-  }
-  document.getElementById('loading').style.display='none';
-  grafikAc('BTCUSDT');
+  try{
+    document.getElementById('loading').innerText='Binance bağlanıyor...';
+    let tick=await (await fetch(BASE+"/api/v3/ticker/24hr")).json();
+    let haric=['USDCUSDT','USD1USDT','FDUSDUSDT','TUSDUSDT','DAIUSDT','USDPUSDT','BFUSDUSDT'];
+    let usdt=tick.filter(t=>t.symbol.endsWith('USDT')&&!t.symbol.endsWith('UPUSDT')&&!t.symbol.endsWith('DOWNUSDT')&&!t.symbol.endsWith('BULLUSDT')&&!t.symbol.endsWith('BEARUSDT')&&!haric.includes(t.symbol)).sort((a,b)=>parseFloat(b.priceChangePercent)-parseFloat(a.priceChangePercent)).slice(0,200);
+    let bilgi={}; usdt.forEach(t=>bilgi[t.symbol]={fiyat:parseFloat(t.lastPrice), degisim:parseFloat(t.priceChangePercent), hacim:parseFloat(t.quoteVolume)});
+    document.getElementById('loading').innerText='Toplam '+usdt.length+' coin taranıyor...';
+    for(let i=0;i<usdt.length;i+=20){
+      let grup=usdt.slice(i,i+20);
+      let istekler=grup.map(async t=>{try{let kl=await (await fetch(`${BASE}/api/v3/klines?symbol=${t.symbol}&interval=15m&limit=110`)).json();let closes=kl.map(c=>parseFloat(c[4]));let e7=emaHesapla(closes,7);let e99=emaHesapla(closes,99);let kesisim=e7[e7.length-2]<e99[e99.length-2]&&e7[e7.length-1]>e99[e99.length-1];let m=macdHesapla(closes);let macdAl=m.dif[m.dif.length-1]>m.dea[m.dea.length-1]&&m.dif[m.dif.length-2]<=m.dea[m.dea.length-2];return {sym:t.symbol, fiyat:bilgi[t.symbol].fiyat, degisim:bilgi[t.symbol].degisim, hacim:bilgi[t.symbol].hacim, kesisim, macdAl, durum:e7[e7.length-1]>e99[e99.length-1]?'EMA7 ÜSTTE':'EMA7 ALTTA'};}catch(e){return null;}});
+      tum=tum.concat((await Promise.all(istekler)).filter(Boolean));
+      document.getElementById('sayac').innerText=tum.length+' / '+usdt.length+' coin';
+      document.getElementById('loading').innerText=tum.length+' / '+usdt.length+' yüklendi...';
+      render();
+    }
+    document.getElementById('loading').style.display='none';
+    grafikAc('BTCUSDT');
+  }catch(e){document.getElementById('loading').innerText='HATA: '+e.message+' - Sayfayı yenile';}
 }
 function filtrele(){arama=document.getElementById('search').value.toUpperCase();render();}
 function kisaHacim(v){if(v>=1e9) return (v/1e9).toFixed(1)+'B'; if(v>=1e6) return (v/1e6).toFixed(1)+'M'; if(v>=1e3) return (v/1e3).toFixed(0)+'K'; return v.toFixed(0);}
@@ -107,7 +109,7 @@ async function grafikAc(sym){
   var deaSeri=chart.addLineSeries({color:"#9B6DFF",lineWidth:2,priceScaleId:'macd'});
   chart.priceScale('right').applyOptions({scaleMargins:{top:0.05,bottom:0.30}});
   chart.priceScale('macd').applyOptions({scaleMargins:{top:0.78,bottom:0.02},visible:true});
-  var r=await fetch(BASE+"/api/v3/klines?symbol="+sym+"&interval="+tf+"&limit=200&t="+Date.now(),{cache:"no-store"});
+  var r=await fetch(BASE+"/api/v3/klines?symbol="+sym+"&interval="+tf+"&limit=200");
   var d=await r.json();
   var closes=d.map(x=>parseFloat(x[4]));
   var e7=emaHesapla(closes,7); var e25=emaHesapla(closes,25); var e99=emaHesapla(closes,99);
@@ -121,7 +123,7 @@ async function grafikAc(sym){
   let son=candles[candles.length-1];
   let sonZaman=new Date(son.time*1000);
   let farkDk=(Date.now()-son.time*1000)/60000;
-  let uyari=farkDk>120?` ⚠️ SON VERİ ${sonZaman.toLocaleDateString('tr-TR')} - BU COİN ÖLÜ OLABİLİR`:'';
+  let uyari=farkDk>180?` ⚠️ SON VERİ ${sonZaman.toLocaleDateString('tr-TR')} - ÖLÜ COİN`:'';
   document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf} • O ${son.open} H ${son.high} L ${son.low} C ${son.close} &nbsp; | &nbsp; <span style="color:#FFD700">EMA7 ${e7[e7.length-1].toFixed(4)}</span> <span style="color:#FF6EA9">EMA25 ${e25[e25.length-1].toFixed(4)}</span> <span style="color:#9B6DFF">EMA99 ${e99[e99.length-1].toFixed(4)}</span> <span style="color:#f6465d">${uyari}</span>`;
   document.getElementById('macdDeger').innerHTML=`MACD <span style="color:#FF6EA9">DIF ${m.dif[m.dif.length-1].toFixed(4)}</span> <span style="color:#9B6DFF">DEA ${m.dea[m.dea.length-1].toFixed(4)}</span>`;
   let macdYon=m.dif[m.dif.length-1]>m.dea[m.dea.length-1]?"MACD ALDA":"MACD SATTA";
