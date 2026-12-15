@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EMA + MACD v4 CANLI</title>
+<title>EMA + MACD v5</title>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:-apple-system,Arial;background:#0b0e11;color:#fff;height:100vh;overflow:hidden}
 header{height:48px;padding:0 14px;background:#1e2329;display:flex;justify-content:space-between;align-items:center}
@@ -15,7 +15,11 @@ header b{font-size:16px} header b span{color:#f0b90b}
 #zaman button.active{background:#f0b90b;color:#000}
 #bilgi{font-size:11px;color:#aaa;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bilgi b{color:#fff}
-#chartDiv{flex:1;min-height:0;background:#0b0e11;border-radius:10px;touch-action:pan-x}
+#chartDiv{flex:1;min-height:0;background:#0b0e11;border-radius:10px;touch-action:pan-x;position:relative}
+#sinyalRozet{position:absolute;top:10px;left:10px;z-index:5;padding:8px 14px;border-radius:10px;font-weight:800;font-size:16px;display:none}
+#sinyalRozet.al{background:#0ecb81;color:#000;display:block}
+#sinyalRozet.sat{background:#f6465d;color:#fff;display:block}
+#sinyalRozet.bekle{background:#2b3139;color:#aaa;display:block}
 #altBilgi{padding:6px 0 0;text-align:center;color:#aaa;font-size:11px}
 #sag{flex:1;max-width:380px;display:flex;flex-direction:column;background:#14171a;min-height:0}
 #listeBaslik{padding:10px 10px 0;font-size:14px;font-weight:800}
@@ -28,6 +32,8 @@ header b{font-size:16px} header b span{color:#f0b90b}
 .satir{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;cursor:pointer;border-left:2px solid transparent}
 .satir.secili{background:#1e2329;border-left-color:#f0b90b}
 .satir b{font-size:12px;display:block;line-height:1.2}.satir small{color:#848e9c;font-size:10px}
+.sira{width:28px;min-width:28px;text-align:center;color:#848e9c;font-weight:800;font-size:12px}
+.sira.top1{color:#f0b90b}.sira.top2{color:#c0c0c0}.sira.top3{color:#cd7f32}
 .fiyat{text-align:right;font-size:12px;font-weight:700;line-height:1.2}
 .yesil{color:#0ecb81}.kirmizi{color:#f6465d}
 .rozet{display:inline-block;margin-top:2px;padding:2px 6px;border-radius:5px;font-size:11px;font-weight:700}
@@ -37,19 +43,19 @@ header b{font-size:16px} header b span{color:#f0b90b}
 </style>
 </head>
 <body>
-<header><b>📱 <span>EMA + MACD</span> v4 CANLI</b><span id="sayac" style="font-size:11px;color:#848e9c"></span></header>
+<header><b>📱 <span>EMA + MACD</span> v5</b><span id="sayac" style="font-size:11px;color:#848e9c"></span></header>
 <div id="ana">
 <div id="sol">
 <div id="zaman"><button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m" class="active">15m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d">1D</button><span id="gDurum" style="margin-left:auto;font-size:11px;color:#aaa;align-self:center"></span></div>
 <div id="bilgi">Bir coin seç 👉</div>
-<div id="chartDiv"></div>
+<div style="position:relative;flex:1;min-height:0;display:flex"><div id="chartDiv" style="flex:1"></div><div id="sinyalRozet"></div></div>
 <div id="altBilgi">🟡 EMA 7 &nbsp; 🩷 EMA 25 &nbsp; 🟣 EMA 99 &nbsp; | &nbsp; <span id="macdDeger"></span></div>
 </div>
 <div id="sag">
-<div id="listeBaslik">Piyasalar <span style="color:#848e9c;font-weight:400;font-size:12px">• SADECE İLK 60 • Hacim > 5M $</span></div>
+<div id="listeBaslik">Piyasalar <span style="color:#848e9c;font-weight:400;font-size:12px">• Sıralama: En Çok Yükselen Üstte</span></div>
 <div id="tablar"><button data-mod="tum" class="active">Tümü</button><button data-mod="kesisim">🚀 EMA Kesişim</button><button data-mod="macd">📊 MACD Al</button></div>
 <input id="search" placeholder="🔍 Ara... BTC, ETH, SOL" oninput="filtrele()">
-<div id="listeBaslikSatir"><span>Coin / Hacim</span><span>Fiyat / 24h</span></div>
+<div id="listeBaslikSatir"><span># &nbsp; Coin / Hacim</span><span>Fiyat / 24h</span></div>
 <div id="loading">Yükleniyor...</div>
 <div id="liste"></div>
 </div>
@@ -67,8 +73,6 @@ async function tara(){
     document.getElementById('loading').innerText='Canlı 60 coin taranıyor...';
     let tick=await (await fetch(BASE+"/api/v3/ticker/24hr")).json();
     let haric=['USDCUSDT','USD1USDT','FDUSDUSDT','TUSDUSDT','DAIUSDT','USDPUSDT','BFUSDUSDT'];
-    // YENİ FORMÜL: Hacime göre sırala, SADECE İLK 60'ı al. Ölü coin ilk 60'a giremez.
-    // + Hacim > 5M $ + En az 2000 işlem + Son 24h hareket etmiş olmalı (değişim != 0)
     let usdt=tick.filter(t=>t.symbol.endsWith('USDT')&&!t.symbol.endsWith('UPUSDT')&&!t.symbol.endsWith('DOWNUSDT')&&!t.symbol.endsWith('BULLUSDT')&&!t.symbol.endsWith('BEARUSDT')&&!haric.includes(t.symbol)&&parseFloat(t.quoteVolume)>5000000&&parseInt(t.count)>2000&&Math.abs(parseFloat(t.priceChangePercent))>0.05).sort((a,b)=>parseFloat(b.quoteVolume)-parseFloat(a.quoteVolume)).slice(0,60);
     let bilgi={}; usdt.forEach(t=>bilgi[t.symbol]={fiyat:parseFloat(t.lastPrice), degisim:parseFloat(t.priceChangePercent), hacim:parseFloat(t.quoteVolume)});
     document.getElementById('loading').innerText='Toplam '+usdt.length+' canlı coin taranıyor...';
@@ -77,11 +81,8 @@ async function tara(){
       let istekler=grup.map(async t=>{
         try{
           let kl=await (await fetch(`${BASE}/api/v3/klines?symbol=${t.symbol}&interval=15m&limit=110`)).json();
-          // SON 10 MUMDA EN AZ 3 FARKLI FİYAT OLMALI, YOKSA TAHTA DONMUŞ DEMEKTİR
           let son10=kl.slice(-10).map(c=>parseFloat(c[4]));
-          let farkli=new Set(son10).size;
-          if(farkli<3) return null;
-          // SON MUM 1 SAATTEN ESKİYSE AT
+          if(new Set(son10).size<3) return null;
           if(Date.now()-kl[kl.length-1][0]>3600000) return null;
           let closes=kl.map(c=>parseFloat(c[4]));
           let e7=emaHesapla(closes,7);let e99=emaHesapla(closes,99);
@@ -105,10 +106,15 @@ function render(){
   let l=tum.filter(c=>c.sym.includes(arama));
   if(mod=='kesisim') l=l.filter(c=>c.kesisim);
   if(mod=='macd') l=l.filter(c=>c.macdAl);
-  l.sort((a,b)=>b.hacim-a.hacim);
+  // SIRALAMA: EN ÇOK YÜKSELEN ÜSTTE
+  l.sort((a,b)=>b.degisim-a.degisim);
   let html='';
   if(l.length==0) html='<div style="text-align:center;padding:20px;color:#848e9c;font-size:12px">Bu sekmede canlı sinyal yok...</div>';
-  l.forEach(c=>{let renk=c.degisim>=0?'yesil':'kirmizi';let ok=c.degisim>=0?'▲':'▼';let etiket='';if(c.kesisim) etiket=' 🚀';if(c.macdAl) etiket+=' 📊';html+=`<div class="satir ${c.sym==secili?'secili':''}" onclick="grafikAc('${c.sym}')"><div><b>${c.sym.replace('USDT','')}<span style="color:#848e9c;font-weight:400"> / USDT</span>${etiket}</b><small>${c.durum} • ${kisaHacim(c.hacim)}</small></div><div class="fiyat">$${c.fiyat}<br><span class="rozet ${renk}">${ok} ${c.degisim>=0?'+':''}${c.degisim.toFixed(2)}%</span></div></div>`;});
+  l.forEach((c,i)=>{
+    let renk=c.degisim>=0?'yesil':'kirmizi';let ok=c.degisim>=0?'▲':'▼';let etiket='';if(c.kesisim) etiket=' 🚀';if(c.macdAl) etiket+=' 📊';
+    let siraClass=i==0?'top1':i==1?'top2':i==2?'top3':'';
+    html+=`<div class="satir ${c.sym==secili?'secili':''}" onclick="grafikAc('${c.sym}')"><div style="display:flex;gap:6px;align-items:center"><span class="sira ${siraClass}">#${i+1}</span><div><b>${c.sym.replace('USDT','')}<span style="color:#848e9c;font-weight:400"> / USDT</span>${etiket}</b><small>${c.durum} • ${kisaHacim(c.hacim)}</small></div></div><div class="fiyat">$${c.fiyat}<br><span class="rozet ${renk}">${ok} ${c.degisim>=0?'+':''}${c.degisim.toFixed(2)}%</span></div></div>`;
+  });
   document.getElementById('liste').innerHTML=html;
 }
 async function grafikAc(sym){
@@ -136,8 +142,25 @@ async function grafikAc(sym){
   histSeri.setData(candles.map((c,i)=>({time:c.time,value:m.hist[i],color:m.hist[i]>=0?'#0ecb81':'#f6465d'})));
   difSeri.setData(candles.map((c,i)=>({time:c.time,value:m.dif[i]})));
   deaSeri.setData(candles.map((c,i)=>({time:c.time,value:m.dea[i]})));
+  // GRAFİKTE AL / SAT İŞARETİ
+  let markers=[];
+  for(let i=1;i<candles.length;i++){
+    let alKesisim=e7[i-1]<e99[i-1]&&e7[i]>=e99[i];
+    let satKesisim=e7[i-1]>e99[i-1]&&e7[i]<=e99[i];
+    let macdAl=m.dif[i]>m.dea[i];
+    if(alKesisim&&macdAl) markers.push({time:candles[i].time,position:'belowBar',color:'#0ecb81',shape:'arrowUp',text:'AL'});
+    else if(satKesisim&&!macdAl) markers.push({time:candles[i].time,position:'aboveBar',color:'#f6465d',shape:'arrowDown',text:'SAT'});
+  }
+  candle.setMarkers(markers);
   chart.timeScale().fitContent();
   let son=candles[candles.length-1];
+  // SON DURUM: ŞU AN AL MI?
+  let suAnAl=e7[e7.length-1]>e99[e99.length-1]&&m.dif[m.dif.length-1]>m.dea[m.dea.length-1];
+  let suAnSat=e7[e7.length-1]<e99[e99.length-1]&&m.dif[m.dif.length-1]<m.dea[m.dea.length-1];
+  let rozet=document.getElementById('sinyalRozet');
+  if(suAnAl){rozet.className='al';rozet.id='sinyalRozet';rozet.innerText='🟢 AL';rozet.style.display='block';rozet.classList.add('al');}
+  else if(suAnSat){rozet.className='sat';rozet.id='sinyalRozet';rozet.innerText='🔴 SAT';rozet.style.display='block';}
+  else{rozet.className='bekle';rozet.id='sinyalRozet';rozet.innerText='⏳ BEKLE';rozet.style.display='block';}
   document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf} • O ${son.open} H ${son.high} L ${son.low} C ${son.close} &nbsp; | &nbsp; <span style="color:#FFD700">EMA7 ${e7[e7.length-1].toFixed(4)}</span> <span style="color:#FF6EA9">EMA25 ${e25[e25.length-1].toFixed(4)}</span> <span style="color:#9B6DFF">EMA99 ${e99[e99.length-1].toFixed(4)}</span>`;
   document.getElementById('macdDeger').innerHTML=`MACD <span style="color:#FF6EA9">DIF ${m.dif[m.dif.length-1].toFixed(4)}</span> <span style="color:#9B6DFF">DEA ${m.dea[m.dea.length-1].toFixed(4)}</span>`;
   let macdYon=m.dif[m.dif.length-1]>m.dea[m.dea.length-1]?"MACD ALDA":"MACD SATTA";
