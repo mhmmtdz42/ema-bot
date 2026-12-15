@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>EMA Sinyal App</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,Arial;background:#0b0e11;color:#fff;padding-bottom:80px}
+header{padding:16px;text-align:center;font-size:20px;font-weight:800;background:#1e2329;position:sticky;top:0;z-index:10}
+header span{color:#f0b90b}
+#search{width:calc(100% - 32px);margin:12px 16px;padding:12px;border-radius:12px;border:0;background:#2b3139;color:#fff;font-size:15px}
+.card{background:#1e2329;margin:8px 16px;padding:14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.card b{font-size:16px}.card small{color:#848e9c}
+.price{font-size:16px;font-weight:700;text-align:right}
+.up{color:#0ecb81}.down{color:#f6465d}
+.badge{font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700}
+.badge.buy{background:#0ecb81;color:#000}.badge.wait{background:#2b3139;color:#848e9c}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1e2329;border-top:1px solid #333}
+nav button{flex:1;padding:16px 0;background:none;border:0;color:#848e9c;font-size:14px;font-weight:700}
+nav button.active{color:#f0b90b;border-top:3px solid #f0b90b}
+#loading{text-align:center;padding:30px;color:#848e9c}
+</style>
+</head>
+<body>
+<header>📱 <span>EMA</span> SİNYAL - USDT SPOT</header>
+<input id="search" placeholder="Coin ara... BTC, ETH, SOL" oninput="filtrele()">
+<div id="loading">USDT Spot listesi yükleniyor... (300+ coin taranıyor, 30sn sürebilir)</div>
+<div id="liste"></div>
+<nav>
+<button id="btnIzleme" class="active" onclick="ekranDegistir('izleme')">👀 İZLEME LİSTESİ</button>
+<button id="btnKesisim" onclick="ekranDegistir('kesisim')">🚀 KESİŞİMLER</button>
+</nav>
+<script>
+const BASE="https://data-api.binance.vision";
+let tum=[];
+let aktifEkran='izleme';
+let arama='';
+async function emaHesapla(data,span){
+  let closes=data.map(c=>parseFloat(c[4])); let k=2/(span+1); let ema=closes[0];
+  let out=[ema]; for(let i=1;i<closes.length;i++){ema=closes[i]*k+ema*(1-k); out.push(ema);} return out;
+}
+async function tara(){
+  let tick=await (await fetch(BASE+"/api/v3/ticker/24hr")).json();
+  let fiyat={}; tick.forEach(t=>fiyat[t.symbol]=parseFloat(t.lastPrice));
+  let ex=await (await fetch(BASE+"/api/v3/exchangeInfo")).json();
+  let liste=ex.symbols.filter(s=>s.quoteAsset=='USDT'&&s.status=='TRADING'&&s.permissions.includes('SPOT')&&!s.symbol.endsWith('UPUSDT')&&!s.symbol.endsWith('DOWNUSDT')).map(s=>s.symbol).slice(0,120);
+  for(let sym of liste){
+    try{
+      let kl=await (await fetch(`${BASE}/api/v3/klines?symbol=${sym}&interval=15m&limit=110`)).json();
+      let e7=await emaHesapla(kl,7); let e99=await emaHesapla(kl,99);
+      let son=e7[e7.length-1], once=e7[e7.length-2], son99=e99[e99.length-1], once99=e99[e99.length-2];
+      let kesisim=once<once99&&son>son99;
+      let durum=son>son99?'EMA7 ÜSTTE':'EMA7 ALTTA';
+      tum.push({sym, fiyat:fiyat[sym]||0, kesisim, durum});
+    }catch(e){}
+    document.getElementById('loading').innerText=`Taranıyor... ${tum.length}/${liste.length} coin`;
+  }
+  document.getElementById('loading').style.display='none';
+  render();
+}
+function ekranDegistir(ek){aktifEkran=ek;document.getElementById('btnIzleme').className=ek=='izleme'?'active':'';document.getElementById('btnKesisim').className=ek=='kesisim'?'active':'';render();}
+function filtrele(){arama=document.getElementById('search').value.toUpperCase();render();}
+function render(){
+  let l=tum.filter(c=>c.sym.includes(arama));
+  if(aktifEkran=='kesisim') l=l.filter(c=>c.kesisim);
+  let html='';
+  if(aktifEkran=='kesisim'&&l.length==0) html='<div style="text-align:center;padding:40px;color:#848e9c">Şu an kesişim yok.<br>15 dk sonra tekrar tara.</div>';
+  l.forEach(c=>{
+    html+=`<div class="card" onclick="window.open('https://www.tradingview.com/chart/?symbol=BINANCE:${c.sym}','_blank')"><div><b>${c.sym}</b><br><small>${c.durum} • 15m • Grafiği Aç ↗</small></div><div class="price">$${c.fiyat}<br><span class="badge ${c.kesisim?'buy':'wait'}">${c.kesisim?'🚀 BUY KESİŞİM':'BEKLE'}</span></div></div>`;
+  });
+  document.getElementById('liste').innerHTML=html;
+}
+tara();
+setInterval(()=>location.reload(), 15*60*1000);
+</script>
+</body>
+</html>
