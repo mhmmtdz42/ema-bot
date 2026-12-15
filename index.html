@@ -15,11 +15,10 @@ header b{font-size:18px} header b span{color:#f0b90b}
 #zaman button.active{background:#f0b90b;color:#000}
 #bilgi{font-size:12px;color:#aaa;margin-bottom:8px}
 #bilgi b{color:#fff}
-#chartDiv{height:40vh;background:#0b0e11;border-radius:12px}
+#chartDiv{height:40vh;background:#0b0e11;border-radius:12px;touch-action:none}
 #macdBaslik{font-size:12px;color:#aaa;margin:10px 0 4px;display:flex;justify-content:space-between}
-#macdDiv{height:15vh;background:#0b0e11;border-radius:12px}
+#macdDiv{height:15vh;background:#0b0e11;border-radius:12px;touch-action:none}
 #gDurum{padding:10px;text-align:center;color:#aaa;font-size:13px}
-/* SAĞ LİSTE - BINANCE TARZI */
 #sag{flex:1;max-width:430px;display:flex;flex-direction:column;background:#14171a}
 #listeBaslik{padding:14px 12px 0;font-size:16px;font-weight:800}
 #tablar{display:flex;gap:18px;padding:10px 12px;border-bottom:1px solid #2b3139;overflow-x:auto;white-space:nowrap}
@@ -53,13 +52,7 @@ header b{font-size:18px} header b span{color:#f0b90b}
 </div>
 <div id="sag">
 <div id="listeBaslik">Piyasalar <span style="color:#848e9c;font-weight:400;font-size:13px">• Spot USDT</span></div>
-<div id="tablar">
-<button data-mod="tum" class="active">Tümü</button>
-<button data-mod="yukselen">📈 Yükselenler</button>
-<button data-mod="dusen">📉 Düşenler</button>
-<button data-mod="kesisim">🚀 EMA Kesişim</button>
-<button data-mod="macd">📊 MACD Al</button>
-</div>
+<div id="tablar"><button data-mod="tum" class="active">Tümü</button><button data-mod="yukselen">📈 Yükselenler</button><button data-mod="dusen">📉 Düşenler</button><button data-mod="kesisim">🚀 EMA Kesişim</button><button data-mod="macd">📊 MACD Al</button></div>
 <input id="search" placeholder="🔍 Ara... BTC, ETH, SOL" oninput="filtrele()">
 <div id="listeBaslikSatir"><span>Coin / 24h Hacim</span><span>Son Fiyat / 24h Değişim</span></div>
 <div id="loading">Yükleniyor...</div>
@@ -99,7 +92,6 @@ function render(){
   if(mod=='dusen') l=l.filter(c=>c.degisim<0);
   if(mod=='kesisim') l=l.filter(c=>c.kesisim);
   if(mod=='macd') l=l.filter(c=>c.macdAl);
-  // sıralama hep 24h değişime göre
   l.sort((a,b)=>b.degisim-a.degisim);
   let html='';
   if(l.length==0) html='<div style="text-align:center;padding:30px;color:#848e9c">Bu sekmede coin yok, tarama devam ediyor...</div>';
@@ -111,15 +103,15 @@ async function grafikAc(sym){
   document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf}`;
   document.getElementById('gDurum').innerText='Yükleniyor...';
   document.getElementById('chartDiv').innerHTML=''; document.getElementById('macdDiv').innerHTML='';
-  var chart=LightweightCharts.createChart(document.getElementById("chartDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#fff"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true}});
+  var ortak={layout:{background:{color:"#0b0e11"},textColor:"#fff"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true},handleScroll:{mouse:true,touch:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouse:false,touch:false,pinch:false,axisPressedMouseMove:false}};
+  var chart=LightweightCharts.createChart(document.getElementById("chartDiv"),ortak);
   var candle=chart.addCandlestickSeries({upColor:"#0ecb81",downColor:"#f6465d",wickUpColor:"#0ecb81",wickDownColor:"#f6465d"});
   var l7=chart.addLineSeries({color:"#FFD700",lineWidth:2});
   var l25=chart.addLineSeries({color:"#FF6EA9",lineWidth:2});
   var l99=chart.addLineSeries({color:"#9B6DFF",lineWidth:2});
-  var mChart=LightweightCharts.createChart(document.getElementById("macdDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#aaa"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true}});
-  // İKİ GRAFİĞİ KİLİTLE - biri kayınca diğeri de kaysın
+  var mChart=LightweightCharts.createChart(document.getElementById("macdDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#aaa"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true},handleScroll:{mouse:true,touch:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouse:false,touch:false,pinch:false,axisPressedMouseMove:false}});
   let kilit=false;
-  function bagla(a,b){a.timeScale().subscribeVisibleTimeRangeChange(r=>{if(kilit) return; kilit=true; try{b.timeScale().setVisibleRange(r);}catch(e){} kilit=false;});}
+  function bagla(a,b){a.timeScale().subscribeVisibleTimeRangeChange(r=>{if(kilit||!r) return; kilit=true; try{b.timeScale().setVisibleRange(r);}catch(e){} setTimeout(()=>kilit=false,30);});}
   bagla(chart,mChart); bagla(mChart,chart);
   var r=await fetch(BASE+"/api/v3/klines?symbol="+sym+"&interval="+tf+"&limit=200");
   var d=await r.json();
