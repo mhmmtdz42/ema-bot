@@ -3,76 +3,96 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EMA Sinyal App</title>
+<title>EMA Terminal</title>
 <style>
-*{box-sizing:border-box} body{margin:0;font-family:-apple-system,Arial;background:#0b0e11;color:#fff;padding-bottom:80px}
-header{padding:16px;text-align:center;font-size:20px;font-weight:800;background:#1e2329;position:sticky;top:0;z-index:10}
-header span{color:#f0b90b}
-#search{width:calc(100% - 32px);margin:12px 16px;padding:12px;border-radius:12px;border:0;background:#2b3139;color:#fff;font-size:15px}
-.card{background:#1e2329;margin:8px 16px;padding:14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
-.card b{font-size:16px}.card small{color:#848e9c}
-.price{font-size:16px;font-weight:700;text-align:right}
+*{box-sizing:border-box} body{margin:0;font-family:-apple-system,Arial;background:#0b0e11;color:#fff}
+header{padding:12px 16px;background:#1e2329;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+header b{font-size:18px} header b span{color:#f0b90b}
+#ana{display:flex;min-height:calc(100vh - 53px)}
+/* SOL - GRAFİK */
+#sol{flex:1.6;padding:12px;border-right:1px solid #2b3139}
+#zaman{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+#zaman button{background:#2b3139;color:#aaa;border:0;padding:8px 12px;border-radius:8px;font-weight:700;cursor:pointer}
+#zaman button.active{background:#f0b90b;color:#000}
+#bilgi{font-size:13px;color:#aaa;margin-bottom:8px}
+#bilgi b{color:#fff}
+#chartDiv{height:52vh;background:#0b0e11;border-radius:12px}
+#gDurum{padding:10px;text-align:center;color:#aaa;font-size:13px}
+/* SAĞ - LİSTE */
+#sag{flex:1;max-width:420px;display:flex;flex-direction:column}
+#search{margin:12px;padding:11px;border-radius:10px;border:0;background:#2b3139;color:#fff}
+#filtre{display:flex;gap:6px;padding:0 12px}
+#filtre button{flex:1;background:#2b3139;color:#aaa;border:0;padding:10px;border-radius:8px;font-weight:700;cursor:pointer}
+#filtre button.active{background:#f0b90b;color:#000}
+#liste{overflow-y:auto;flex:1;padding-bottom:20px}
+.card{background:#1e2329;margin:8px 12px;padding:11px 12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;border:2px solid transparent}
+.card.secili{border-color:#f0b90b}
+.card b{font-size:14px}.card small{color:#848e9c;font-size:11px}
+.price{font-size:14px;font-weight:700;text-align:right}
 .yesil{color:#0ecb81}.kirmizi{color:#f6465d}
-.badge{font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700}
+.badge{font-size:10px;padding:3px 7px;border-radius:20px;font-weight:700}
 .badge.buy{background:#0ecb81;color:#000}.badge.wait{background:#2b3139;color:#848e9c}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1e2329;border-top:1px solid #333}
-nav button{flex:1;padding:16px 0;background:none;border:0;color:#848e9c;font-size:14px;font-weight:700}
-nav button.active{color:#f0b90b;border-top:3px solid #f0b90b}
-#loading{text-align:center;padding:30px;color:#848e9c}
-#grafikKutu{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#0b0e11;z-index:100}
-#grafikKutu header{position:relative;display:flex;justify-content:space-between}
-#grafikKutu header button{background:#f0b90b;border:0;padding:8px 14px;border-radius:8px;font-weight:700}
-#chartDiv{height:70vh}
-#gDurum{padding:12px;text-align:center;color:#aaa;font-size:13px}
+#loading{text-align:center;padding:20px;color:#848e9c}
+@media(max-width:800px){
+#ana{flex-direction:column}
+#sol{border-right:0;border-bottom:1px solid #2b3139}
+#sag{max-width:none}
+#chartDiv{height:38vh}
+}
 </style>
 </head>
 <body>
-<header>📱 <span>EMA</span> SİNYAL - 24H SIRALI</header>
-<input id="search" placeholder="Coin ara... BTC, ETH, SOL" oninput="filtrele()">
+<header><b>📱 <span>EMA</span> TERMİNAL</b><span id="sayac" style="font-size:12px;color:#848e9c"></span></header>
+<div id="ana">
+<div id="sol">
+<div id="zaman">
+<button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m" class="active">15m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d">1D</button>
+</div>
+<div id="bilgi">Bir coin seç 👉</div>
+<div id="chartDiv"></div>
+<div id="gDurum">Listeden bir coin'e tıkla, grafiği burada açılsın</div>
+<div style="text-align:center;color:#aaa;font-size:12px">🟡 Sarı = EMA 7 &nbsp; 🩷 Pembe = EMA 25 &nbsp; 🔵 Mor = EMA 99</div>
+</div>
+<div id="sag">
+<input id="search" placeholder="Coin ara... BTC, ETH" oninput="filtrele()">
+<div id="filtre">
+<button id="btnIzleme" class="active" onclick="ekranDegistir('izleme')">Tüm Liste</button>
+<button id="btnKesisim" onclick="ekranDegistir('kesisim')">🚀 Kesişim</button>
+</div>
 <div id="loading">Yükleniyor...</div>
 <div id="liste"></div>
-<nav>
-<button id="btnIzleme" class="active" onclick="ekranDegistir('izleme')">👀 TÜM LİSTE</button>
-<button id="btnKesisim" onclick="ekranDegistir('kesisim')">🚀 KESİŞİMLER</button>
-</nav>
-<div id="grafikKutu">
-<header><button onclick="document.getElementById('grafikKutu').style.display='none'">← Geri</button><b id="gBaslik">Grafik</b><button onclick="location.reload()">Yenile ↻</button></header>
-<div id="chartDiv"></div>
-<div id="gDurum">Yükleniyor...</div>
-<div style="text-align:center;color:#aaa;font-size:13px">🟡 Sarı = EMA 7 &nbsp; 🔵 Mavi = EMA 99</div>
+</div>
 </div>
 <script src="https://unpkg.com/lightweight-charts@3.8.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const BASE="https://data-api.binance.vision";
-let tum=[]; let aktifEkran='izleme'; let arama='';
+let tum=[]; let aktifEkran='izleme'; let arama=''; let secili='BTCUSDT'; let tf='15m'; let chart=null;
 function emaHesapla(closes,span){let k=2/(span+1);let ema=closes[0];let out=[ema];for(let i=1;i<closes.length;i++){ema=closes[i]*k+ema*(1-k);out.push(ema);}return out;}
+document.querySelectorAll('#zaman button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#zaman button').forEach(x=>x.classList.remove('active'));b.classList.add('active');tf=b.dataset.tf;grafikAc(secili);});
 async function tara(){
-  try{
-    document.getElementById('loading').innerText='Binance bağlanıyor...';
-    let tick=await (await fetch(BASE+"/api/v3/ticker/24hr")).json();
-    let haric=['USDCUSDT','USD1USDT','FDUSDUSDT','TUSDUSDT','DAIUSDT','USDPUSDT','BFUSDUSDT'];
-    // 24 SAATTEKİ FİYAT DEĞİŞİMİNE GÖRE SIRALA - en çok yükselen en üstte
-    let usdt=tick.filter(t=>t.symbol.endsWith('USDT')&&!t.symbol.endsWith('UPUSDT')&&!t.symbol.endsWith('DOWNUSDT')&&!t.symbol.endsWith('BULLUSDT')&&!t.symbol.endsWith('BEARUSDT')&&!haric.includes(t.symbol)).sort((a,b)=>parseFloat(b.priceChangePercent)-parseFloat(a.priceChangePercent)).slice(0,200);
-    let bilgi={}; usdt.forEach(t=>bilgi[t.symbol]={fiyat:parseFloat(t.lastPrice), degisim:parseFloat(t.priceChangePercent)});
-    document.getElementById('loading').innerText='Toplam '+usdt.length+' coin taranıyor...';
-    for(let i=0;i<usdt.length;i+=20){
-      let grup=usdt.slice(i,i+20);
-      let istekler=grup.map(async t=>{
-        try{
-          let kl=await (await fetch(`${BASE}/api/v3/klines?symbol=${t.symbol}&interval=15m&limit=110`)).json();
-          let closes=kl.map(c=>parseFloat(c[4]));
-          let e7=emaHesapla(closes,7); let e99=emaHesapla(closes,99);
-          let kesisim=e7[e7.length-2]<e99[e99.length-2]&&e7[e7.length-1]>e99[e99.length-1];
-          return {sym:t.symbol, fiyat:bilgi[t.symbol].fiyat, degisim:bilgi[t.symbol].degisim, kesisim, durum:e7[e7.length-1]>e99[e99.length-1]?'EMA7 ÜSTTE':'EMA7 ALTTA'};
-        }catch(e){return null;}
-      });
-      let sonuclar=(await Promise.all(istekler)).filter(Boolean);
-      tum=tum.concat(sonuclar);
-      document.getElementById('loading').innerText=tum.length+' / '+usdt.length+' coin yüklendi...';
-      render();
-    }
-    document.getElementById('loading').style.display='none';
-  }catch(e){document.getElementById('loading').innerText='Bağlanamadı, sayfayı yenile: '+e.message;}
+  let tick=await (await fetch(BASE+"/api/v3/ticker/24hr")).json();
+  let haric=['USDCUSDT','USD1USDT','FDUSDUSDT','TUSDUSDT','DAIUSDT','USDPUSDT','BFUSDUSDT'];
+  let usdt=tick.filter(t=>t.symbol.endsWith('USDT')&&!t.symbol.endsWith('UPUSDT')&&!t.symbol.endsWith('DOWNUSDT')&&!t.symbol.endsWith('BULLUSDT')&&!t.symbol.endsWith('BEARUSDT')&&!haric.includes(t.symbol)).sort((a,b)=>parseFloat(b.priceChangePercent)-parseFloat(a.priceChangePercent)).slice(0,200);
+  let bilgi={}; usdt.forEach(t=>bilgi[t.symbol]={fiyat:parseFloat(t.lastPrice), degisim:parseFloat(t.priceChangePercent)});
+  document.getElementById('loading').innerText='Toplam '+usdt.length+' coin taranıyor...';
+  for(let i=0;i<usdt.length;i+=20){
+    let grup=usdt.slice(i,i+20);
+    let istekler=grup.map(async t=>{
+      try{
+        let kl=await (await fetch(`${BASE}/api/v3/klines?symbol=${t.symbol}&interval=15m&limit=110`)).json();
+        let closes=kl.map(c=>parseFloat(c[4]));
+        let e7=emaHesapla(closes,7); let e99=emaHesapla(closes,99);
+        let kesisim=e7[e7.length-2]<e99[e99.length-2]&&e7[e7.length-1]>e99[e99.length-1];
+        return {sym:t.symbol, fiyat:bilgi[t.symbol].fiyat, degisim:bilgi[t.symbol].degisim, kesisim, durum:e7[e7.length-1]>e99[e99.length-1]?'EMA7 ÜSTTE':'EMA7 ALTTA'};
+      }catch(e){return null;}
+    });
+    tum=tum.concat((await Promise.all(istekler)).filter(Boolean));
+    document.getElementById('sayac').innerText=tum.length+' / '+usdt.length+' coin';
+    document.getElementById('loading').innerText=tum.length+' / '+usdt.length+' yüklendi...';
+    render();
+  }
+  document.getElementById('loading').style.display='none';
+  grafikAc('BTCUSDT');
 }
 function ekranDegistir(ek){aktifEkran=ek;document.getElementById('btnIzleme').className=ek=='izleme'?'active':'';document.getElementById('btnKesisim').className=ek=='kesisim'?'active':'';render();}
 function filtrele(){arama=document.getElementById('search').value.toUpperCase();render();}
@@ -80,28 +100,32 @@ function render(){
   let l=tum.filter(c=>c.sym.includes(arama));
   if(aktifEkran=='kesisim') l=l.filter(c=>c.kesisim);
   let html='';
-  if(aktifEkran=='kesisim'&&l.length==0) html='<div style="text-align:center;padding:40px;color:#848e9c">Şu an kesişim yok, tarama devam ediyor...<br>15 dk sonra tekrar bak.</div>';
-  l.forEach(c=>{let renk=c.degisim>=0?'yesil':'kirmizi'; let ok=c.degisim>=0?'▲':'▼'; html+=`<div class="card" onclick="grafikAc('${c.sym}')"><div><b>${c.sym}</b><br><small>${c.durum} • 15m • Grafik ↗</small></div><div class="price">$${c.fiyat}<br><span class="${renk}" style="font-size:13px">${ok} %${c.degisim.toFixed(2)} (24h)</span><br><span class="badge ${c.kesisim?'buy':'wait'}">${c.kesisim?'🚀 BUY KESİŞİM':'BEKLE'}</span></div></div>`;});
+  if(aktifEkran=='kesisim'&&l.length==0) html='<div style="text-align:center;padding:30px;color:#848e9c">Kesişim yok, tarama devam ediyor...</div>';
+  l.forEach(c=>{let renk=c.degisim>=0?'yesil':'kirmizi'; let ok=c.degisim>=0?'▲':'▼'; html+=`<div class="card ${c.sym==secili?'secili':''}" onclick="grafikAc('${c.sym}')"><div><b>${c.sym}</b><br><small>${c.durum} • 15m</small></div><div class="price">$${c.fiyat}<br><span class="${renk}" style="font-size:12px">${ok} %${c.degisim.toFixed(2)}</span><br><span class="badge ${c.kesisim?'buy':'wait'}">${c.kesisim?'🚀 BUY':'BEKLE'}</span></div></div>`;});
   document.getElementById('liste').innerHTML=html;
 }
 async function grafikAc(sym){
-  document.getElementById('grafikKutu').style.display='block';
-  document.getElementById('gBaslik').innerText=sym;
+  secili=sym; render();
+  document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf} • Tıkla, sağdaki listeden değiştir`;
   document.getElementById('gDurum').innerText='Yükleniyor...';
   document.getElementById('chartDiv').innerHTML='';
-  var chart=LightweightCharts.createChart(document.getElementById("chartDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#fff"},grid:{vertLines:{color:"#222"},horzLines:{color:"#222"}},timeScale:{timeVisible:true}});
+  chart=LightweightCharts.createChart(document.getElementById("chartDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#fff"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true}});
   var candle=chart.addCandlestickSeries({upColor:"#0ecb81",downColor:"#f6465d",wickUpColor:"#0ecb81",wickDownColor:"#f6465d"});
   var l7=chart.addLineSeries({color:"#FFD700",lineWidth:2});
-  var l99=chart.addLineSeries({color:"#2962FF",lineWidth:2});
-  var r=await fetch(BASE+"/api/v3/klines?symbol="+sym+"&interval=15m&limit=200");
+  var l25=chart.addLineSeries({color:"#FF6EA9",lineWidth:2});
+  var l99=chart.addLineSeries({color:"#9B6DFF",lineWidth:2});
+  var r=await fetch(BASE+"/api/v3/klines?symbol="+sym+"&interval="+tf+"&limit=200");
   var d=await r.json();
   var closes=d.map(x=>parseFloat(x[4]));
-  var e7=emaHesapla(closes,7); var e99=emaHesapla(closes,99);
+  var e7=emaHesapla(closes,7); var e25=emaHesapla(closes,25); var e99=emaHesapla(closes,99);
   var candles=d.map(x=>({time:x[0]/1000,open:parseFloat(x[1]),high:parseFloat(x[2]),low:parseFloat(x[3]),close:parseFloat(x[4])}));
   candle.setData(candles);
   l7.setData(candles.map((c,i)=>({time:c.time,value:e7[i]})));
+  l25.setData(candles.map((c,i)=>({time:c.time,value:e25[i]})));
   l99.setData(candles.map((c,i)=>({time:c.time,value:e99[i]})));
   chart.timeScale().fitContent();
+  let son=candles[candles.length-1];
+  document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf} • Open ${son.open} • High ${son.high} • Low ${son.low} • Close ${son.close} &nbsp; | &nbsp; <span style="color:#FFD700">EMA(7) ${e7[e7.length-1].toFixed(4)}</span> &nbsp; <span style="color:#FF6EA9">EMA(25) ${e25[e25.length-1].toFixed(4)}</span> &nbsp; <span style="color:#9B6DFF">EMA(99) ${e99[e99.length-1].toFixed(4)}</span>`;
   document.getElementById('gDurum').innerText=sym+" | "+(e7[e7.length-1]>e99[e99.length-1]?"EMA7 ÜSTTE - Yükseliş tarafı":"EMA7 ALTTA - Düşüş tarafı");
 }
 tara();
