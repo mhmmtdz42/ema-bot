@@ -6,7 +6,7 @@
 <title>EMA + MACD Spot</title>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:-apple-system,Arial;background:#0b0e11;color:#fff}
-header{padding:12px 16px;background:#1e2329;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+header{padding:12px 16px;background:#1e2329;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20}
 header b{font-size:18px} header b span{color:#f0b90b}
 #ana{display:flex;min-height:calc(100vh - 53px)}
 #sol{flex:1.6;padding:12px;border-right:1px solid #2b3139}
@@ -15,9 +15,7 @@ header b{font-size:18px} header b span{color:#f0b90b}
 #zaman button.active{background:#f0b90b;color:#000}
 #bilgi{font-size:12px;color:#aaa;margin-bottom:8px}
 #bilgi b{color:#fff}
-#chartDiv{height:40vh;background:#0b0e11;border-radius:12px;touch-action:pan-x}
-#macdBaslik{font-size:12px;color:#aaa;margin:10px 0 4px;display:flex;justify-content:space-between}
-#macdDiv{height:15vh;background:#0b0e11;border-radius:12px;pointer-events:none}
+#chartDiv{height:62vh;background:#0b0e11;border-radius:12px;touch-action:pan-x}
 #gDurum{padding:10px;text-align:center;color:#aaa;font-size:13px}
 #sag{flex:1;max-width:430px;display:flex;flex-direction:column;background:#14171a}
 #listeBaslik{padding:14px 12px 0;font-size:16px;font-weight:800}
@@ -35,7 +33,14 @@ header b{font-size:18px} header b span{color:#f0b90b}
 .rozet{display:inline-block;margin-top:4px;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:700}
 .rozet.yesil{background:rgba(14,203,129,.15);color:#0ecb81}.rozet.kirmizi{background:rgba(246,70,93,.15);color:#f6465d}
 #loading{text-align:center;padding:20px;color:#848e9c}
-@media(max-width:800px){#ana{flex-direction:column}#sol{border-right:0;border-bottom:1px solid #2b3139}#sag{max-width:none}#chartDiv{height:34vh}}
+@media(max-width:800px){
+#ana{flex-direction:column}
+/* TELEFONDA GRAFİK ÜSTTE YAPIŞKAN KALSIN */
+#sol{position:sticky;top:53px;z-index:10;background:#0b0e11;border-right:0;border-bottom:2px solid #f0b90b;padding-bottom:8px}
+#chartDiv{height:38vh}
+#gDurum{display:none}
+#sag{max-width:none}
+}
 </style>
 </head>
 <body>
@@ -45,10 +50,9 @@ header b{font-size:18px} header b span{color:#f0b90b}
 <div id="zaman"><button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m" class="active">15m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d">1D</button></div>
 <div id="bilgi">Bir coin seç 👉</div>
 <div id="chartDiv"></div>
-<div id="macdBaslik"><span>MACD (12, 26, 9)</span><span id="macdDeger"></span></div>
-<div id="macdDiv"></div>
 <div id="gDurum">Listeden bir coin'e tıkla</div>
-<div style="text-align:center;color:#aaa;font-size:12px">🟡 EMA 7 &nbsp; 🩷 EMA 25 &nbsp; 🟣 EMA 99</div>
+<div style="text-align:center;color:#aaa;font-size:12px">🟡 EMA 7 &nbsp; 🩷 EMA 25 &nbsp; 🟣 EMA 99 &nbsp; | &nbsp; MACD altta aynı grafikte</div>
+<div id="macdDeger" style="text-align:center;font-size:12px;color:#aaa;margin-top:6px"></div>
 </div>
 <div id="sag">
 <div id="listeBaslik">Piyasalar <span style="color:#848e9c;font-weight:400;font-size:13px">• Spot USDT</span></div>
@@ -102,33 +106,31 @@ async function grafikAc(sym){
   secili=sym; render();
   document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf}`;
   document.getElementById('gDurum').innerText='Yükleniyor...';
-  document.getElementById('chartDiv').innerHTML=''; document.getElementById('macdDiv').innerHTML='';
+  document.getElementById('chartDiv').innerHTML='';
   var chart=LightweightCharts.createChart(document.getElementById("chartDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#fff"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true},handleScroll:{mouse:true,touch:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouse:false,touch:false,pinch:false,axisPressedMouseMove:false}});
-  var candle=chart.addCandlestickSeries({upColor:"#0ecb81",downColor:"#f6465d",wickUpColor:"#0ecb81",wickDownColor:"#f6465d"});
-  var l7=chart.addLineSeries({color:"#FFD700",lineWidth:2});
-  var l25=chart.addLineSeries({color:"#FF6EA9",lineWidth:2});
-  var l99=chart.addLineSeries({color:"#9B6DFF",lineWidth:2});
-  var mChart=LightweightCharts.createChart(document.getElementById("macdDiv"),{layout:{background:{color:"#0b0e11"},textColor:"#aaa"},grid:{vertLines:{color:"#1e2329"},horzLines:{color:"#1e2329"}},timeScale:{timeVisible:true},handleScroll:false,handleScale:false});
-  // TEK YÖNLÜ KİLİT: sadece üst grafik MACD'yi sürüklesin, tersi yok
-  chart.timeScale().subscribeVisibleTimeRangeChange(r=>{if(!r) return; try{mChart.timeScale().setVisibleRange(r);}catch(e){}});
+  var candle=chart.addCandlestickSeries({upColor:"#0ecb81",downColor:"#f6465d",wickUpColor:"#0ecb81",wickDownColor:"#f6465d",priceScaleId:'right',priceFormat:{type:'price',precision:4}});
+  var l7=chart.addLineSeries({color:"#FFD700",lineWidth:2,priceScaleId:'right'});
+  var l25=chart.addLineSeries({color:"#FF6EA9",lineWidth:2,priceScaleId:'right'});
+  var l99=chart.addLineSeries({color:"#9B6DFF",lineWidth:2,priceScaleId:'right'});
+  var histSeri=chart.addHistogramSeries({priceScaleId:'macd',priceFormat:{type:'price',precision:4,minMove:0.0001}});
+  var difSeri=chart.addLineSeries({color:"#FF6EA9",lineWidth:2,priceScaleId:'macd'});
+  var deaSeri=chart.addLineSeries({color:"#9B6DFF",lineWidth:2,priceScaleId:'macd'});
+  chart.priceScale('right').applyOptions({scaleMargins:{top:0.05,bottom:0.30}});
+  chart.priceScale('macd').applyOptions({scaleMargins:{top:0.78,bottom:0.02},visible:true});
   var r=await fetch(BASE+"/api/v3/klines?symbol="+sym+"&interval="+tf+"&limit=200");
   var d=await r.json();
   var closes=d.map(x=>parseFloat(x[4]));
   var e7=emaHesapla(closes,7); var e25=emaHesapla(closes,25); var e99=emaHesapla(closes,99);
   var candles=d.map(x=>({time:x[0]/1000,open:parseFloat(x[1]),high:parseFloat(x[2]),low:parseFloat(x[3]),close:parseFloat(x[4])}));
   candle.setData(candles); l7.setData(candles.map((c,i)=>({time:c.time,value:e7[i]}))); l25.setData(candles.map((c,i)=>({time:c.time,value:e25[i]}))); l99.setData(candles.map((c,i)=>({time:c.time,value:e99[i]})));
-  chart.timeScale().fitContent();
   var m=macdHesapla(closes);
-  var histSeri=mChart.addHistogramSeries({priceFormat:{type:'price',precision:4,minMove:0.0001}});
   histSeri.setData(candles.map((c,i)=>({time:c.time,value:m.hist[i],color:m.hist[i]>=0?'#0ecb81':'#f6465d'})));
-  var difSeri=mChart.addLineSeries({color:"#FF6EA9",lineWidth:2});
-  var deaSeri=mChart.addLineSeries({color:"#9B6DFF",lineWidth:2});
   difSeri.setData(candles.map((c,i)=>({time:c.time,value:m.dif[i]})));
   deaSeri.setData(candles.map((c,i)=>({time:c.time,value:m.dea[i]})));
-  mChart.timeScale().fitContent();
+  chart.timeScale().fitContent();
   let son=candles[candles.length-1];
   document.getElementById('bilgi').innerHTML=`<b>${sym}</b> • ${tf} • O ${son.open} H ${son.high} L ${son.low} C ${son.close} &nbsp; | &nbsp; <span style="color:#FFD700">EMA7 ${e7[e7.length-1].toFixed(4)}</span> <span style="color:#FF6EA9">EMA25 ${e25[e25.length-1].toFixed(4)}</span> <span style="color:#9B6DFF">EMA99 ${e99[e99.length-1].toFixed(4)}</span>`;
-  document.getElementById('macdDeger').innerHTML=`<span style="color:#FF6EA9">DIF ${m.dif[m.dif.length-1].toFixed(4)}</span> &nbsp; <span style="color:#9B6DFF">DEA ${m.dea[m.dea.length-1].toFixed(4)}</span> &nbsp; <span style="color:${m.hist[m.hist.length-1]>=0?'#0ecb81':'#f6465d'}">MACD ${m.hist[m.hist.length-1].toFixed(4)}</span>`;
+  document.getElementById('macdDeger').innerHTML=`MACD (12,26,9) &nbsp; <span style="color:#FF6EA9">DIF ${m.dif[m.dif.length-1].toFixed(4)}</span> &nbsp; <span style="color:#9B6DFF">DEA ${m.dea[m.dea.length-1].toFixed(4)}</span> &nbsp; <span style="color:${m.hist[m.hist.length-1]>=0?'#0ecb81':'#f6465d'}">MACD ${m.hist[m.hist.length-1].toFixed(4)}</span>`;
   let macdYon=m.dif[m.dif.length-1]>m.dea[m.dea.length-1]?"MACD ALDA":"MACD SATTA";
   document.getElementById('gDurum').innerText=sym+" | "+(e7[e7.length-1]>e99[e99.length-1]?"EMA7 ÜSTTE":"EMA7 ALTTA")+" | "+macdYon;
 }
